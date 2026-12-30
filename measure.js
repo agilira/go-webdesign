@@ -364,8 +364,10 @@
       }
       if (all.length < 2 || /^(pre|nowrap)$/.test(s.whiteSpace) || closest(e, "pre,code,samp,kbd")) return {};
       const letter = boxes.reduce((sum, b) => sum + b[2], 0) / (letters - Math.min(all.length - 1, many(words, / /g))); // a space at an end takes no room
-      const longest = Math.round(all.reduce((most, x) => Math.max(most, x.r - x.l), 0) / letter);
-      return { r: all.length, m: Math.min(longest, letters), s: many(words, /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/gu) * 2 > letters || undefined };
+      // those are as wide as the font, whatever a computer without it draws
+      const square = many(words, /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/gu) * 2 > letters, font = parseFloat(s.fontSize) * (larger(e) ?? 1);
+      const longest = Math.round(all.reduce((most, x) => Math.max(most, x.r - x.l), 0) / (square ? Math.max(letter, font) : letter));
+      return { r: all.length, m: Math.min(longest, letters), s: square || undefined };
     };
     // capitals are how many a text has, when no letter of it is small
     const capitals = (words, s) => (s.textTransform === "uppercase" ? many(words, /[\p{Lu}\p{Ll}]/gu) : /\p{Ll}/u.test(words) ? 0 : many(words, /\p{Lu}/gu)) || undefined;
@@ -409,6 +411,22 @@
       if (next) run.parts.push(now);
       else runs.push({ holds: at.holds, parts: [now] });
     };
+    // filled is how many letters each line of some words has; one that goes on
+    // below has as many in each line as it takes room
+    const filled = (parts) => {
+      const lines = [];
+      let at = -Infinity;
+      for (const { word, boxes, glued } of parts) {
+        const wide = boxes.reduce((sum, b) => sum + b[2], 0);
+        boxes.forEach(([, y, w, h], i) => {
+          const next = Math.abs(y - at) >= h / 2, n = (count(word) * w) / wide;
+          if (next) lines.push(n);
+          else lines[lines.length - 1] += n + (glued || i ? 0 : 1);
+          at = y;
+        });
+      }
+      return lines.map(Math.round);
+    };
     // join tells of the first of them how all are set, and of no other. A list
     // of words has one on a line, or few lines
     const join = ({ holds, parts }) => {
@@ -416,6 +434,7 @@
       const words = parts.map((x) => (x.glued ? "" : " ") + x.word).join("").trim(), all = set(holds, words, parts.flatMap((x) => x.boxes), style(holds));
       if (!(all.r > 2) || parts.length < 2 * all.r) return;
       const small = parts.some((x) => !x.t.k && /[\p{Lu}\p{Ll}]/u.test(x.word)), k = small ? undefined : parts.reduce((sum, x) => sum + (x.t.k ?? 0), 0);
+      all.m = Math.max(...filled(parts));
       for (const { t } of parts) { delete t.r; delete t.k; }
       Object.assign(parts[0].t, all, { k, g: id(holds), a: count(words) });
     };
