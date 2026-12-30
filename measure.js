@@ -14,16 +14,18 @@
 (() => {
   // What a page names its own way later is taken now.
   const { Map, Set, Math, String, Number, Range, CSSStyleSheet, DOMPoint, DOMMatrix, WeakSet, WeakMap, Node, Element, HTMLElement, Document, DocumentFragment, ShadowRoot, Image, Promise, setTimeout, parseFloat, innerWidth, innerHeight } = window;
-  const { stringify } = window.JSON, now = performance.now.bind(performance), context = HTMLCanvasElement.prototype.getContext;
+  const now = performance.now.bind(performance), context = HTMLCanvasElement.prototype.getContext;
   const style = getComputedStyle.bind(window), scroll = scrollTo.bind(window);
   const most = { els: 5000, texts: 1500, boxes: 20, deep: 40, pairs: 40, icons: 60, ms: 1500 };
   const nothing = /^(HEAD|SCRIPT|STYLE|NOSCRIPT|TEMPLATE|OPTION|OPTGROUP|TITLE|LINK|META|BR|WBR|SOURCE|TRACK|PARAM)$/i;
   const control = "button,a[href],select,textarea,summary,input:not([type=hidden]),[role=button],[role=tab],[role=checkbox],[role=switch],[role=menuitem]";
   const written = "input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=password],[type=image]),textarea";
 
+  const field = `:is(${written},select,input[type=password],[contenteditable]):not([contenteditable=false],[type=submit],[type=button],[type=reset],[readonly])`;
+
   // a field named "matches" takes the place of what its form has by that
   // name: all is asked of what forms, documents and roots are made of
-  const { getOwnPropertyDescriptor } = window.Object, { apply } = window.Reflect;
+  const { Array } = window, { getOwnPropertyDescriptor, keys } = window.Object, { apply } = window.Reflect;
   const ask = (kind, name) => {
     const x = getOwnPropertyDescriptor(kind.prototype, name), f = x.get ?? x.value;
     return (of, ...args) => apply(f, of, args);
@@ -35,12 +37,24 @@
   const moves = ask(Element, "getAnimations"), htmlOf = ask(Document, "documentElement"), bodyOf = ask(Document, "body");
   const front = either("elementsFromPoint"), sheets = either("adoptedStyleSheets"), inDocument = ask(Document, "querySelectorAll"), inRoot = ask(DocumentFragment, "querySelectorAll");
   const dress = (root, all) => apply(getOwnPropertyDescriptor((root === document ? Document : ShadowRoot).prototype, "adoptedStyleSheets").set, root, [all]);
+  const shadowHost = ask(ShadowRoot, "host"), slotOf = ask(window.Text, "assignedSlot"), nextOf = ask(Element, "assignedSlot");
   const every = (root) => (root === document ? inDocument : inRoot)(root, "*");
+
+  // JSON with no regard to a toJSON of the page's
+  const { stringify: quote } = window.JSON;
+  const stringify = (x) => Array.isArray(x) ? `[${x.map((v) => stringify(v) ?? "null").join()}]` :
+    x && typeof x === "object" ? `{${keys(x).filter((k) => x[k] !== undefined).map((k) => `${quote(k)}:${stringify(x[k])}`).join()}}` : quote(x);
 
   // what is measured is a number, and none is past what is read
   const round = (v) => Math.max(-1e6, Math.min(1e6, Math.round(v * 100) / 100)) || 0;
   const short = (s, n) => String(s ?? "").slice(0, 400).replace(/\s+/g, " ").trim().slice(0, n);
-  const up = (e) => parentOf(e) ?? rootOf(e).host;
+  // letters are counted as they are seen: a vowel on another is none, and as
+  // many spaces are one
+  const many = (s, what) => s.length - s.replace(what, "").length;
+  const count = (s) => { const one = s.replace(/\s+/g, " ").trim(); return one.length - many(one, /\p{M}/gu); };
+  // hostOf is the component e is in; a document may have a picture called host
+  const hostOf = (e) => { const root = rootOf(e); return root instanceof ShadowRoot ? shadowHost(root) : undefined; };
+  const up = (e) => parentOf(e) ?? hostOf(e);
   const own = (e) => [...nodesOf(e)].filter((n) => n.nodeType === 3 && n.data.trim());
   const shows = (e) => visible(e, { opacityProperty: true, visibilityProperty: true });
   const placed = (b) => [b.left + window.scrollX, b.top + window.scrollY, b.width, b.height].map(round);
@@ -100,10 +114,15 @@
   // 2, also cut at its side, though it is static
   const frames = (s) => (/paint|strict|content/.test(s.contain) || s.contentVisibility === "auto" ? 2 :
     [s.transform, s.translate, s.rotate, s.scale, s.perspective, s.filter, s.backdropFilter].some((x) => !none(x)) || /transform|translate|rotate|scale|perspective|filter/.test(s.willChange) || /layout/.test(s.contain) ? 1 : undefined);
+  // shut says whether a clip leaves nothing; what is not told is auto
+  const shut = ({ clip, position }) => {
+    const [t, r, b, l] = (clip.match(/-?[\d.]+(?=px)|auto/g) ?? []).map(Number);
+    return /absolute|fixed/.test(position) && (b <= t || r <= l);
+  };
   const looks = (s) => {
     const letters = /^text(, text)*$/.test(s.backgroundClip), image = !bare(s.backgroundImage) && !letters, inner = gloom(s); // what is cut in the letters is behind none
     return {
-    c: colour(s.color), b: letters ? [0, 0, 0, 0] : colour(s.backgroundColor), o: Number(s.opacity), f: round(parseFloat(s.fontSize)), w: Number(s.fontWeight),
+    c: colour(s.color), b: letters ? [0, 0, 0, 0] : colour(s.backgroundColor), o: Number(s.opacity), f: round(parseFloat(s.fontSize)), l: round(parseFloat(s.lineHeight)), w: Number(s.fontWeight),
     d: s.display, p: s.position, x: s.overflowX, y: s.overflowY, j: s.objectFit,
     n: ["Top", "Right", "Bottom", "Left"].map((x) => edge(s, x)),
     i: image, // a picture or a shade
@@ -114,9 +133,11 @@
     v: !none(s.backdropFilter) || undefined, // a glass: what is behind is not seen as it is
     m: mixed(s) || undefined,
     r: frames(s),
+    a: /^(super|sub)$/.test(s.verticalAlign) || undefined, // beside what is larger
     h: parseFloat(s.webkitTextStrokeWidth) > 0 || s.textShadow !== "none" || s.webkitTextFillColor !== s.color || /text/.test(s.backgroundClip), // nor its letters'
     e: s.textOverflow === "ellipsis" || !none(s.webkitLineClamp),
     k: s.clip !== "auto" || s.clipPath !== "none",
+    g: /^circle\(0(px|%)?[ )]|^inset\((5\d|[6-9]\d|100)%\)/.test(s.clipPath) || shut(s) || undefined, // nothing of it is left
     t: s.transform !== "none" || !none(s.translate),
     };
   };
@@ -188,11 +209,12 @@
     const shapes = [...svg.querySelectorAll("path,circle,rect,line,polygon,polyline,ellipse")].slice(0, 20).flatMap((p) => {
       const s = style(p), is = p.getScreenCTM(), fill = laysInk(s.fill, s.fillOpacity), stroke = laysInk(s.stroke, s.strokeOpacity);
       if (!is || Math.abs(is.a * is.d - is.b * is.c) < 1e-9 || !(fill || stroke) || !shows(p) || closest(p, "defs,clipPath,mask,symbol")) return [];
+      if (((attribute(p, "d") ?? "") + (attribute(p, "points") ?? "")).length > 5000) return void (lost = true); // it takes too long to ask of
       const dash = stroke && !none(s.strokeDasharray) ? s.strokeDasharray.split(",").reduce((all, x) => all + parseFloat(x), 0) : 0;
       const seen = laid(p, is, turned);
       lost ||= !seen || (dash > 0 && p.getTotalLength() / dash > 500); // dashes without end take as long
       const to = seen?.inverse();
-      return to && !(attribute(p, "d")?.length > 5000) ? [{ p, to: [to.a, to.b, to.c, to.d, to.e, to.f], fill, stroke }] : [];
+      return to ? [{ p, to: [to.a, to.b, to.c, to.d, to.e, to.f], fill, stroke }] : [];
     });
     if (lost) return null;
     let l = Infinity, t = Infinity, r = -Infinity, d = -Infinity, x = 0, y = 0, all = 0;
@@ -264,6 +286,12 @@
     } catch { /* of another site: not to be read */ }
   };
 
+  // placeOf is the slot of a component where a text written in it is shown
+  const placeOf = (n) => {
+    let slot = slotOf(n);
+    while (slot && nextOf(slot)) slot = nextOf(slot);
+    return slot;
+  };
   const seen = new WeakSet();
   const measure = ({ roots = [document], errors = [] } = {}) => {
     const was = [window.scrollX, window.scrollY], page = htmlOf(document), body = bodyOf(document);
@@ -273,6 +301,8 @@
     const said = { dark: /dark/.test(style(page).colorScheme), w: innerWidth, h: innerHeight, wide: round(fullOf(page)), left: 0, unseen: 0, all: 0, hidden: 0, veil: -1 };
     const id = (e) => { for (; e; e = up(e)) if (ids.has(e)) return ids.get(e); return -1; };
 
+    // quiet is for what nobody hears, by what holds it, or the component it is in
+    const quiet = (e) => { for (; e; e = hostOf(e)) if (closest(e, "[aria-hidden=true]")) return true; return false; };
     const spoken = new WeakMap(); // asked once: a parent may have thousands
     const speaks = (e) => { if (!spoken.has(e)) spoken.set(e, own(e).length > 0); return spoken.get(e); };
     const look = (e, s) => {
@@ -288,6 +318,7 @@
         o: (tagOf(e) === "IMG" && (!e.alt || s.pointerEvents === "none")) || undefined, // an ornament
         k: used || undefined, // used by a click
         i: (used && s.display === "inline" && !!parent && speaks(parent)) || undefined, // in a sentence
+        f: (matches(e, field) && attribute(e, "tabindex") !== "-1" && shows(e) && !quiet(e)) || undefined, // written in
         x: matches(e, ":disabled,:disabled *,[aria-disabled=true]") || undefined,
         a: moves(e).length > 0 || undefined,
         w: used || tagOf(e) === "IMG" ? short(attribute(e, "aria-label") || e.alt || (e instanceof HTMLElement ? says(e) : e.textContent) || attribute(e, "title") || nameOf(attribute(e, "src") ?? ""), 40) : undefined,
@@ -295,7 +326,7 @@
     };
     const write = (e, words, boxes, more) => {
       if (texts.length >= most.texts) return void said.unseen++;
-      texts.push({ e: ids.get(e), w: short(words, 40), n: words.trim().length, l: /[\p{L}\p{N}]/u.test(words), b: boxes.slice(0, most.boxes), u: [], ...more });
+      texts.push({ e: ids.get(e), w: short(words, 40), n: count(words), l: /[\p{L}\p{N}]/u.test(words), b: boxes.slice(0, most.boxes), u: [], ...more });
     };
     // same says whether something seen is in the place of e, or next to it in
     // the same one: a tab, a slide, of which e is another
@@ -321,15 +352,81 @@
       }
       return top;
     };
-    const read = (e, s) => {
-      const quiet = closest(e, "svg,[aria-hidden=true]"), words = own(e);
-      if (quiet) return;
+    // set is how a text of more lines is set: how many they are, how many
+    // letters the longest holds, and whether they are as wide as tall; not of
+    // one whose lines end where they were written to
+    const set = (e, words, boxes, s) => {
+      const all = [], letters = count(words);
+      for (const [x, y, w, h] of boxes) {
+        const last = all[all.length - 1];
+        if (last && Math.abs(last.y - y - h / 2) < h / 2) { last.l = Math.min(last.l, x); last.r = Math.max(last.r, x + w); }
+        else all.push({ y: y + h / 2, l: x, r: x + w });
+      }
+      if (all.length < 2 || /^(pre|nowrap)$/.test(s.whiteSpace) || closest(e, "pre,code,samp,kbd")) return {};
+      const letter = boxes.reduce((sum, b) => sum + b[2], 0) / (letters - Math.min(all.length - 1, many(words, / /g))); // a space at an end takes no room
+      const longest = Math.round(all.reduce((most, x) => Math.max(most, x.r - x.l), 0) / letter);
+      return { r: all.length, m: Math.min(longest, letters), s: many(words, /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/gu) * 2 > letters || undefined };
+    };
+    // capitals are how many a text has, when no letter of it is small
+    const capitals = (words, s) => (s.textTransform === "uppercase" ? many(words, /[\p{Lu}\p{Ll}]/gu) : /\p{Ll}/u.test(words) ? 0 : many(words, /\p{Lu}/gu)) || undefined;
+    // grown is how many times as large as written what is in e is seen, by
+    // its shorter side: how it is turned is no matter
+    const grown = new Map();
+    const grow = (e, s) => {
+      const still = s.display === "inline"; // it is not moved, nor made larger
+      const { a, b, c, d } = new DOMMatrix(still || none(s.transform) ? "" : s.transform), [x, y = x] = still || none(s.scale) ? [1] : s.scale.split(" ").map(Number);
+      const by = Math.min(Math.hypot(a, b) * Math.abs(x), Math.hypot(c, d) * Math.abs(y)) * (Number(s.zoom) || 1);
+      grown.set(ids.get(e), by * (grown.get(id(up(e))) ?? 1));
+    };
+    const larger = (e) => { const by = round(grown.get(ids.get(e))); return by > 1.05 ? by : undefined; };
+    // line is what holds a word and those next to it, and what it is in there,
+    // when that is only there to hold it: not used, not set apart, with nothing
+    // of its own seen
+    const line = (e) => {
+      for (const within = new Set(); within.size < 6; e = up(e)) {
+        if (!e) return;
+        const s = style(e), wide = ["marginLeft", "marginRight", "paddingLeft", "paddingRight"].some((x) => parseFloat(s[x]) > 0.4 * parseFloat(s.fontSize));
+        if (!/^(inline|inline-block|contents)$/.test(s.display)) return within.size && !speaks(e) ? { holds: e, within } : undefined;
+        if (wide || tagOf(e) === "LI" || matches(e, control) || colour(s.backgroundColor)[3] > 0.1 || !bare(s.backgroundImage) || !none(s.boxShadow) || edge(s, "Left") || edge(s, "Bottom")) return;
+        within.add(ids.get(e));
+      }
+    };
+    // runs are texts of which each is a part of one: a word, or some letters,
+    // in an element of its own, right after the last, and as large
+    const runs = [];
+    const part = (e, word, boxes, raw) => {
+      const at = /\s/.test(word) || boxes.length > 3 ? undefined : line(e); // at a hyphen it goes on below
+      if (!at) return;
+      const now = { t: texts[texts.length - 1], word, boxes, el: ids.get(e), font: parseFloat(style(e).fontSize), ends: /\u00a0$/.test(raw) };
+      const run = runs[runs.length - 1], last = run?.parts[run.parts.length - 1];
+      let next = last && run.holds === at.holds && last.font === now.font && now.el > last.el;
+      for (let i = last?.el + 1; next && i < now.el; i++) next = at.within.has(i); // nothing is between
+      if (next) {
+        const [x, y, w, h] = boxes[0], [lx, ly, lw] = last.boxes[last.boxes.length - 1], apart = Math.max(x - lx - lw, lx - x - w), same = Math.abs(ly - y) < h / 2;
+        next = !same || apart < now.font;
+        now.glued = same && apart < now.font / 10 && !last.ends && !/^\u00a0/.test(raw);
+      }
+      if (next) run.parts.push(now);
+      else runs.push({ holds: at.holds, parts: [now] });
+    };
+    // join tells of the first of them how all are set, and of no other. A list
+    // of words has one on a line, or few lines
+    const join = ({ holds, parts }) => {
+      if (parts.length < 6) return;
+      const words = parts.map((x) => (x.glued ? "" : " ") + x.word).join("").trim(), all = set(holds, words, parts.flatMap((x) => x.boxes), style(holds));
+      if (!(all.r > 2) || parts.length < 2 * all.r) return;
+      const small = parts.some((x) => !x.t.k && /[\p{Lu}\p{Ll}]/u.test(x.word)), k = small ? undefined : parts.reduce((sum, x) => sum + (x.t.k ?? 0), 0);
+      for (const { t } of parts) { delete t.r; delete t.k; }
+      Object.assign(parts[0].t, all, { k, g: id(holds), a: count(words) });
+    };
+    const read = (e, s, words = own(e)) => {
+      if (closest(e, "svg") || quiet(e)) return;
       if (matches(e, written)) {
         if (e.value.trim() && shows(e)) write(e, e.value, [placed(boxOf(e))], { f: true });
         return;
       }
       if (!words.length) return;
-      const text = words.map((n) => n.data).join(" "), n = text.trim().length;
+      const text = words.map((n) => n.data).join(" ").replace(/\s+/g, " ").trim(), n = count(text);
       said.all += n;
       if (!shows(e)) {
         const over = seen.has(e) ? null : veil(e);
@@ -337,8 +434,22 @@
         return;
       }
       const boxes = words.flatMap((w) => { range.selectNodeContents(w); return [...range.getClientRects()]; }).filter((b) => b.width > 1 && b.height > 1).map(placed);
-      if (boxes.length) write(e, text, boxes);
+      if (!boxes.length || texts.length >= most.texts) return void (boxes.length && said.unseen++);
+      write(e, text, boxes, { ...set(e, text, boxes, s), k: capitals(text, s), z: larger(e) });
+      part(e, text, boxes, words.map((n) => n.data).join(""));
     };
+    // pour reads the words written right in a component where they are shown:
+    // what is around their slot gives them its colour, and is behind them
+    const pour = (e) => {
+      const places = new Map();
+      for (const n of own(e)) {
+        const holds = known[id(placeOf(n) ?? e)];
+        if (!places.has(holds)) places.set(holds, []);
+        places.get(holds).push(n);
+      }
+      for (const [holds, words] of places) read(holds, style(holds), words);
+    };
+    const components = [];
     const picture = (e, s) => {
       if (!shows(e)) return;
       const inside = (a, b) => parseFloat(s["padding" + a]) + parseFloat(s["padding" + b]), src = e.currentSrc || e.src;
@@ -372,8 +483,24 @@
     };
 
     // stack is what is at a point of the page, brought into the window, the
-    // first in front, inside web components too
-    const stack = (x, y, root = document) => front(root, x, y).flatMap((e) => (shadowOf(e) && root !== shadowOf(e) ? [...stack(x, y, shadowOf(e)).filter((i) => rootOf(i) === shadowOf(e)), e] : [e]));
+    // first in front. A component tells what is in it, and where it is among
+    // what is not: each is opened, and laid between what it was between
+    const stack = (x, y) => {
+      let all = [...new Set(front(document, x, y))];
+      const opened = new Set();
+      for (let e; opened.size < most.deep && (e = all.find((i) => shadowOf(i) && !opened.has(i))); ) {
+        opened.add(e);
+        const root = shadowOf(e), rest = all.filter((i) => i !== e);
+        let before = rest.length;
+        for (const i of [...new Set(front(root, x, y))].reverse()) {
+          const at = rest.indexOf(i);
+          if (at >= 0) before = at;
+          else if (i === e || rootOf(i) === root) rest.splice(before, 0, i);
+        }
+        all = rest;
+      }
+      return all;
+    };
     let first = -1, last = -1;
     const at = (x, y) => {
       if (y < window.scrollY + 1 || y > window.scrollY + innerHeight - 1) scroll({ top: y - innerHeight / 2, behavior: "instant" });
@@ -381,15 +508,18 @@
       // the ground of the body is that of the page, behind what is put behind
       return (last >= 0 && all.includes(last) ? [...all.filter((i) => i !== last && i !== first), last, ...all.filter((i) => i === first)] : all).slice(0, most.deep);
     };
+    const beneath = (t) => {
+      const [x, y, w, h] = t.b[0];
+      t.u = (w < 40 ? [1 / 2] : [1 / 2, 1 / 8, 7 / 8]).map((p) => at(x + w * p, y + h / 2));
+      // the first picture under it, and what it shows there
+      const el = t.u[0].slice(Math.max(t.u[0].indexOf(t.e), 0)).find((i) => els[i].t === "img" || list[els[i].s].u);
+      const found = el === undefined ? undefined : tones(known[el], t.b[0]);
+      if (found) t.o = { e: el, q: found };
+    };
     const under = () => {
-      for (const t of texts.toSorted((a, b) => a.b[0][1] - b.b[0][1])) {
+      for (const t of [...texts].sort((a, b) => a.b[0][1] - b.b[0][1])) {
         if (now() > until) { said.unseen++; continue; }
-        const [x, y, w, h] = t.b[0];
-        t.u = (w < 40 ? [1 / 2] : [1 / 2, 1 / 8, 7 / 8]).map((p) => at(x + w * p, y + h / 2));
-        // the first picture under it, and what it shows there
-        const el = t.u[0].slice(Math.max(t.u[0].indexOf(t.e), 0)).find((i) => els[i].t === "img" || list[els[i].s].u);
-        const found = el === undefined ? undefined : tones(known[el], t.b[0]);
-        if (found) t.o = { e: el, q: found };
+        try { beneath(t); } catch { said.unseen++; }
       }
     };
     // pairs are the texts whose letters share a place: lines close together
@@ -399,27 +529,33 @@
         const half = Math.min(h, els[t.e] ? rowOf(t.e).f * 0.7 : h) / 2;
         return { i, l: x, r: x + w, t: y + h / 2 - half, d: y + h / 2 + half };
       })).sort((a, b) => a.t - b.t);
-      for (let i = 0; i < boxes.length; i++)
+      for (let i = 0; i < boxes.length; i++) {
+        if (now() > until) { said.unseen++; break; }
         for (let j = i + 1; j < boxes.length && boxes[j].t < boxes[i].d; j++) {
           const a = boxes[i], b = boxes[j], w = Math.min(a.r, b.r) - Math.max(a.l, b.l), h = Math.min(a.d, b.d) - b.t;
           if (a.i === b.i || w < 4 || h < 4 || w * h < 0.2 * Math.min((a.r - a.l) * (a.d - a.t), (b.r - b.l) * (b.d - b.t))) continue;
           if (found.length >= most.pairs || now() > until) { said.unseen++; return found; }
           found.push({ a: a.i, b: b.i, u: at(Math.max(a.l, b.l) + w / 2, b.t + h / 2) });
         }
+      }
       return found;
     };
     const list = [], rowOf = (e) => list[els[e].s];
 
     const reach = new CSSStyleSheet();
-    reach.replaceSync("*{pointer-events:auto!important;transition:none!important}");
+    const still = "*{transition-behavior:normal!important}"; // or what is asked for comes, and goes, after a while
+    reach.replaceSync(`@layer{*{pointer-events:auto!important}${still}}`); // in a layer, over what the page finds important
     for (const root of roots) {
       for (const e of every(root)) {
+        if (now() > until) { said.left++; continue; } // not even asked what it is
         if (nothing.test(tagOf(e)) || (closest(e, "svg") ?? e) !== e || !visible(e)) continue;
-        if (els.length >= most.els || now() > until) { said.left++; continue; }
+        if (els.length >= most.els) { said.left++; continue; }
         try {
           const s = style(e);
           look(e, s);
-          read(e, s);
+          grow(e, s);
+          if (shadowOf(e)) components.push(e); // once what is in them is known
+          else read(e, s);
           if (!bare(s.backgroundImage)) ground(e, s);
           if (behind.size && e instanceof HTMLElement) for (const x of ["::before", "::after"]) {
             const s = style(e, x);
@@ -430,6 +566,8 @@
         } catch { said.left++; } // one the page made odd is not worth the others
       }
     }
+    for (const e of components) try { if (now() < until) pour(e); else said.unseen++; } catch { said.unseen++; }
+    for (const x of runs) join(x);
     // last, as they take the longest: on a slow computer they are what is left
     for (const e of drawn) try { icon(e); } catch { said.unseen++; }
     for (const [i, row] of rows.values()) list[i] = row;
@@ -444,6 +582,8 @@
       under();
       said.pairs = pairs();
     } finally {
+      reach.replaceSync(`@layer{${still}}`);
+      boxOf(page); // all is as it was, before what holds it still goes
       for (const root of roots) dress(root, [...sheets(root)].filter((x) => x !== reach));
       scroll({ left: was[0], top: was[1], behavior: "instant" });
     }
@@ -451,7 +591,14 @@
   };
   // what shows only while it is passed by is not hidden
   measure.passing = (roots = [document]) => {
-    for (const root of roots) for (const e of every(root)) if (!seen.has(e) && own(e).length && shows(e)) seen.add(e);
+    const until = now() + most.ms;
+    for (const root of roots) for (const e of every(root)) {
+      if (now() > until) return;
+      if (seen.has(e) || !own(e).length) continue;
+      let at = shadowOf(e) ? placeOf(own(e)[0]) ?? e : e;
+      while (at !== e && at && !visible(at)) at = up(at); // a slot has no box
+      if (at && shows(at)) seen.add(at);
+    }
   };
   // ready waits a moment for the pictures put behind by a style: a page tells
   // nothing of them, not even that they are missing

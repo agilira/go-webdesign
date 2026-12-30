@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -47,13 +48,9 @@ func (p *made) el(in int, tag string, b at, how ...any) int {
 	for _, x := range how {
 		switch x := x.(type) {
 		case styled:
-			for k, v := range x {
-				style[k] = v
-			}
+			maps.Copy(style, x)
 		case is:
-			for k, v := range x {
-				e[k] = v
-			}
+			maps.Copy(e, x)
 		}
 	}
 	p.styles, p.els, p.parents = append(p.styles, style), append(p.els, e), append(p.parents, in)
@@ -72,9 +69,7 @@ func (p *made) chain(el int) (all []int) {
 func (p *made) text(el int, words string, b at, more ...is) {
 	t := is{"e": el, "w": words, "n": len(words), "l": true, "b": []at{b}, "u": [][]int{p.chain(el)}}
 	for _, m := range more {
-		for k, v := range m {
-			t[k] = v
-		}
+		maps.Copy(t, m)
 	}
 	p.texts = append(p.texts, t)
 }
@@ -87,9 +82,7 @@ func (p *made) data(t *testing.T) []byte {
 			delete(all, k)
 		}
 	}
-	for k, v := range p.more {
-		all[k] = v
-	}
+	maps.Copy(all, p.more)
 	data, err := json.Marshal(all)
 	if err != nil {
 		t.Fatal(err)
@@ -351,6 +344,39 @@ var edges = []edge{
 		p.text(p.el(card, "a", at{100, 100, 100, 40}, styled{"b": black, "c": white}, is{"k": true}), "Prenota", at{101, 110, 60, 20})
 	}},
 
+	{"how large letters are", "text-small", []float64{11.9, 6}, []float64{12, 16}, func(p *made, v float64) { prose(p, styled{"f": v}, is{}) }},
+	{"how large a few letters are", "text-small", []float64{9.9, 6}, []float64{10, 11}, func(p *made, v float64) { prose(p, styled{"f": v}, is{"n": 20}) }},
+	{"how many small letters there are", "text-small", []float64{21, 300}, []float64{20, 2}, func(p *made, v float64) { prose(p, styled{"f": 11}, is{"n": v}) }},
+	{"how many letters a line has", "line-long", []float64{101, 200}, []float64{100, 60}, func(p *made, v float64) { prose(p, styled{}, is{"m": v}) }},
+	{"how many wide letters a line has", "line-long", []float64{56, 90}, []float64{55, 30}, func(p *made, v float64) { prose(p, styled{}, is{"m": v, "s": true}) }},
+	{"how many long lines there are", "line-long", []float64{3, 9}, []float64{2, 1}, func(p *made, v float64) { prose(p, styled{}, is{"m": 150, "r": v}) }},
+	{"how close lines are", "lines-tight", []float64{19, 16}, []float64{19.2, 24, 0}, func(p *made, v float64) { prose(p, styled{"l": v}, is{}) }},
+	{"how many close lines there are", "lines-tight", []float64{3, 9}, []float64{2, 1}, func(p *made, v float64) { prose(p, styled{"l": 16}, is{"r": v}) }},
+	{"how large close lines are", "lines-tight", []float64{16, 23.9}, []float64{24, 60}, func(p *made, v float64) { prose(p, styled{"f": v, "l": 16}, is{}) }},
+	{"how many capitals there are", "text-capitals", []float64{101, 400}, []float64{100, 12}, func(p *made, v float64) { prose(p, styled{}, is{"k": v, "n": v}) }},
+	{"how many of its letters are capitals", "text-capitals", []float64{151, 300}, []float64{150, 101}, func(p *made, v float64) { prose(p, styled{}, is{"k": v}) }},
+	{"how many letters a close line has", "lines-tight", []float64{30, 60}, []float64{29, 3}, func(p *made, v float64) { prose(p, styled{"l": 16}, is{"m": v}) }},
+	{"how large a bold title of close lines is", "lines-tight", []float64{19.9, 16}, []float64{20, 23}, func(p *made, v float64) { prose(p, styled{"l": v, "f": v, "w": 600}, is{}) }},
+	{"how bold a title of close lines is", "lines-tight", []float64{599, 400}, []float64{600, 900}, func(p *made, v float64) { prose(p, styled{"l": 20, "f": 20, "w": v}, is{}) }},
+	{"how many letters are on a small dot", "text-small", []float64{4, 9}, []float64{3, 1}, func(p *made, v float64) { prose(p, styled{"f": 9, "b": black, "c": white}, is{"n": v}) }},
+	{"how large small letters are seen", "text-small", []float64{0, 1, 1.3}, []float64{1.34, 2}, func(p *made, v float64) { prose(p, styled{"f": 9}, is{"z": v}) }},
+	{"how far left a small field is", "field-small", []float64{-590, 10}, []float64{-591, -9999}, func(p *made, v float64) {
+		p.more["w"] = 390
+		p.el(0, "input", at{v, 0, 200, 40}, styled{"f": 13}, is{"f": true})
+	}},
+	{"how tall the box a small field is in is", "field-small", []float64{3, 40}, []float64{2.9, 0}, func(p *made, v float64) {
+		p.more["w"] = 390
+		p.el(p.el(0, "div", at{0, 0, 200, v}, styled{"y": "hidden"}), "input", at{0, 0, 200, 40}, styled{"f": 13}, is{"f": true})
+	}},
+	{"how large a field is written, on a phone", "field-small", []float64{15.9, 13}, []float64{16, 20}, func(p *made, v float64) {
+		p.more["w"] = 390
+		p.el(0, "input", at{0, 0, 200, 40}, styled{"f": v}, is{"f": true})
+	}},
+	{"how wide the window of a small field is", "field-small", []float64{390, 500}, []float64{501, 1280}, func(p *made, v float64) {
+		p.more["w"] = v
+		p.el(0, "input", at{0, 0, 200, 40}, styled{"f": 13}, is{"f": true})
+	}},
+
 	{"letters never shown", "content-hidden", []float64{150, 400}, []float64{149, 0}, func(p *made, v float64) { p.more["hidden"], p.more["all"] = v, 400 }},
 	{"letters never shown, of many", "content-hidden", []float64{301, 999}, []float64{300, 200}, func(p *made, v float64) { p.more["hidden"], p.more["all"] = v, 1000 }},
 	{"how wide the page is", "page-too-wide", []float64{1282, 2000}, []float64{1281, 1280}, func(p *made, v float64) { p.more["side"], p.more["wide"] = true, v }},
@@ -591,7 +617,7 @@ var cases = []struct {
 
 	{"a covered text says by what", "text-covered", "is in part under a <div>", func(p *made) { covered(p, "div", styled{}, is{}) }},
 	{"a covered text, by a tag of a digit", "text-covered", "is in part under a <h1>", func(p *made) { covered(p, "h1", styled{}, is{}) }},
-	{"a covered text, by a tag of all that may be", "text-covered", "is in part under a <z9a0>", func(p *made) { covered(p, "z9a0", styled{}, is{}) }},
+	{"a covered text, by a tag that says what to do", "text-covered", "is in part under another element", func(p *made) { covered(p, "deleteall", styled{}, is{}) }},
 	{"a text under what one sees through as a whole", "text-covered", "", func(p *made) { covered(p, "div", styled{"o": 0.5}, is{}) }},
 	{"a text under what is in another box", "text-covered", "is in part under a <div>", func(p *made) {
 		covered(p, "div", styled{"p": "absolute"}, is{"b": at{0, 0, 200, 40}})
@@ -662,6 +688,84 @@ var cases = []struct {
 	{"a contrast of the darkest", "low-contrast", "its contrast is 1.1, it takes 4.5", func(p *made) { onGround(p, grey(10), black) }},
 	{"a colour seen through on another", "low-contrast", "its contrast is 2.0, it takes 4.5", func(p *made) { onGround(p, []float64{255, 0, 0, 0.5}, grey(200)) }},
 
+	{"small letters say how small", "text-small", "is written at 11.5 px", func(p *made) { prose(p, styled{"f": 11.5}, is{}) }},
+	{"small letters just under", "text-small", "is written at 11.9 px", func(p *made) { prose(p, styled{"f": 11.99}, is{}) }},
+	{"small letters over a word", "text-small", "", func(p *made) { inTag(p, "rt", 8, 24) }},
+	{"small letters of a note", "text-small", "", func(p *made) { inTag(p, "sup", 8, 24) }},
+	{"small letters under a line", "text-small", "", func(p *made) { inTag(p, "sub", 8, 24) }},
+	{"small letters in brackets", "text-small", "", func(p *made) { inTag(p, "rp", 8, 24) }},
+	{"small letters in a word", "text-small", "is written at 8 px", func(p *made) { inTag(p, "b", 8, 24) }},
+	{"small letters raised", "text-small", "", func(p *made) { prose(p, styled{"f": 8, "a": true}, is{}) }},
+	{"small letters of a box in a note", "text-small", "is written at 8 px", func(p *made) {
+		prose(p, styled{"f": 8}, is{})
+		p.els[0].(is)["t"] = "sup"
+	}},
+	{"small letters of many words", "text-small", "is written at 11 px", func(p *made) { prose(p, styled{"f": 11}, is{"n": 3, "a": 21, "g": 1}) }},
+	{"small letters of few words", "text-small", "", func(p *made) { prose(p, styled{"f": 11}, is{"n": 3, "a": 20, "g": 1}) }},
+	{"some capitals of many words", "text-capitals", "", func(p *made) { prose(p, styled{}, is{"n": 3, "a": 300, "g": 1, "k": 140}) }},
+	{"close lines of words in boxes", "lines-tight", "has lines 16 px apart", func(p *made) { boxed(p, "p", 16) }},
+	{"words in boxes held apart", "lines-tight", "", func(p *made) { boxed(p, "p", 26) }},
+	{"close words in boxes of a title", "lines-tight", "", func(p *made) { boxed(p, "h3", 16) }},
+	{"a small field that is clipped", "field-small", "", func(p *made) {
+		p.more["w"] = 390
+		p.el(0, "input", at{0, 0, 200, 40}, styled{"f": 13, "k": true}, is{"f": true})
+	}},
+	{"a small field in what is clipped to nothing", "field-small", "", func(p *made) {
+		p.more["w"] = 390
+		p.el(p.el(0, "div", at{0, 0, 200, 90}, styled{"g": true}), "input", at{0, 0, 200, 40}, styled{"f": 13}, is{"f": true})
+	}},
+	{"a small field in what is clipped", "field-small", "is written at 13 px", func(p *made) {
+		p.more["w"] = 390
+		p.el(p.el(0, "div", at{0, 0, 200, 90}, styled{"k": true}), "input", at{0, 0, 200, 40}, styled{"f": 13}, is{"f": true})
+	}},
+	{"a small number on nothing", "text-small", "is written at 9 px", func(p *made) { prose(p, styled{"f": 9}, is{"n": 1}) }},
+	{"close lines of a link that is a box in a title", "lines-tight", "", func(p *made) {
+		p.text(p.el(p.el(0, "h3", at{0, 0, 600, 200}, styled{"l": 16}), "a", at{0, 0, 600, 200}, styled{"l": 16}), "ciao", at{0, 0, 420, 20}, is{"n": 300, "r": 5, "m": 60})
+	}},
+	{"close lines of a title", "lines-tight", "", func(p *made) { inTag(p, "h3", 16, 16) }},
+	{"close lines shown in part", "lines-tight", "", func(p *made) { prose(p, styled{"l": 16, "e": true}, is{}) }},
+	{"close lines of a link held apart", "lines-tight", "", func(p *made) {
+		prose(p, styled{"l": 16, "d": "inline"}, is{})
+		p.styles[0].(styled)["l"] = 26
+	}},
+	{"close lines of a link in what leaves it to the font", "lines-tight", "", func(p *made) { prose(p, styled{"l": 16, "d": "inline"}, is{}) }},
+	{"close lines of a link in close ones", "lines-tight", "has lines 17 px apart", func(p *made) {
+		prose(p, styled{"l": 16, "d": "inline"}, is{})
+		p.styles[0].(styled)["l"] = 17
+	}},
+	{"a small field that slides in", "field-small", "is written at 13 px", func(p *made) {
+		p.more["w"] = 390
+		p.el(p.el(0, "div", at{-300, 0, 300, 90}, styled{"t": true}), "input", at{-300, 0, 200, 40}, styled{"f": 13}, is{"f": true})
+	}},
+	{"a small field in a low box that lets it out", "field-small", "is written at 13 px", func(p *made) {
+		p.more["w"] = 390
+		p.el(p.el(0, "div", at{0, 0, 300, 0}), "input", at{0, 0, 200, 40}, styled{"f": 13}, is{"f": true})
+	}},
+	{"small signs", "text-small", "", func(p *made) { prose(p, styled{"f": 8}, is{"l": false}) }},
+	{"small letters written in a field", "text-small", "", func(p *made) { prose(p, styled{"f": 8}, is{"f": true}) }},
+	{"small letters for who listens", "text-small", "", func(p *made) { prose(p, styled{"f": 8, "k": true}, is{}) }},
+	{"a long line says how long", "line-long", "has lines of 120 letters", func(p *made) { prose(p, styled{}, is{"m": 120}) }},
+	{"long lines written in a field", "line-long", "", func(p *made) { prose(p, styled{}, is{"m": 120, "f": true}) }},
+	{"close lines say how close", "lines-tight", "has lines 16 px apart, in letters of 16", func(p *made) { prose(p, styled{"l": 16}, is{}) }},
+	{"capitals say how many", "text-capitals", "has 300 letters all in capitals", func(p *made) { prose(p, styled{}, is{"k": 300}) }},
+	{"letters that are no capitals", "text-capitals", "", func(p *made) { prose(p, styled{}, is{}) }},
+	{"a small field says how small", "field-small", `"Cerca" is written at 13 px`, func(p *made) {
+		p.more["w"] = 390
+		p.el(0, "input", at{0, 0, 200, 40}, styled{"f": 13}, is{"f": true, "k": true, "w": "Cerca"})
+	}},
+	{"a small field that is off", "field-small", "", func(p *made) {
+		p.more["w"] = 390
+		p.el(0, "input", at{0, 0, 200, 40}, styled{"f": 13}, is{"f": true, "x": true})
+	}},
+	{"a small field not seen", "field-small", "", func(p *made) {
+		p.more["w"] = 390
+		p.el(0, "input", at{0, 0, 200, 40}, styled{"f": 13, "o": 0}, is{"f": true})
+	}},
+	{"a small button on a phone", "field-small", "", func(p *made) {
+		p.more["w"] = 390
+		p.el(0, "button", at{0, 0, 200, 40}, styled{"f": 13}, is{"k": true})
+	}},
+
 	{"text hidden says how much", "content-hidden", "400 of the 900 letters", func(p *made) { p.more["hidden"], p.more["all"] = 400, 900 }},
 
 	{"a wide page says what is wide", "page-too-wide", `"Listino" the page is 1500 px wide in a window of 1280, and one has to scroll sideways: this goes past its side`, func(p *made) {
@@ -717,6 +821,24 @@ var cases = []struct {
 		p.styles[0].(styled)["x"] = "hidden"
 		p.el(0, "div", at{0, 0, 1500, 40})
 	}},
+}
+
+// prose is a text of 300 letters, on five lines of 60.
+func prose(p *made, how styled, more is) {
+	p.text(p.el(0, "p", at{0, 0, 600, 200}, styled{"l": 24}, how), "ciao", at{0, 0, 420, 20}, is{"n": 300, "r": 5, "m": 60}, more)
+}
+
+// boxed is prose whose words are each in a box, in a tag whose lines are so
+// far apart.
+func boxed(p *made, tag string, apart float64) {
+	in := p.el(0, tag, at{0, 0, 600, 200}, styled{"l": apart})
+	p.text(p.el(in, "span", at{0, 0, 60, 20}, styled{"l": 16, "d": "inline-block"}), "ciao", at{0, 0, 40, 20}, is{"n": 4, "a": 300, "g": in, "r": 5, "m": 60})
+}
+
+// inTag is prose in a link, in a tag of a size and its lines so far apart.
+func inTag(p *made, tag string, size, apart float64) {
+	in := p.el(0, tag, at{0, 0, 600, 200}, styled{"f": size, "l": apart})
+	p.text(p.el(in, "a", at{0, 0, 600, 200}, styled{"f": size, "l": apart, "d": "inline"}), "ciao", at{0, 0, 420, 20}, is{"n": 300, "r": 5, "m": 60})
 }
 
 func wide(p *made) { p.more["side"], p.more["wide"] = true, 1500 }
@@ -790,6 +912,14 @@ func TestLimitsOfMeasures(t *testing.T) {
 		{"an opacity", style(styled{"o": 1}), style(styled{"o": 1.5})},
 		{"lines on four sides", style(styled{"n": []float64{1, 1, 1, 1}}), style(styled{"n": []float64{1, 1, 1}})},
 		{"lines on two sides", style(styled{"n": []float64{0, 1, 0, 1}}), style(styled{"n": []float64{0, 1}})},
+		{"how far apart lines are", style(styled{"l": 20}), style(styled{"l": -1})},
+		{"how many letters", text(is{"n": 0}), text(is{"n": -1})},
+		{"how many capitals", text(is{"k": 9}), text(is{"k": -1})},
+		{"how many lines", text(is{"r": 9}), text(is{"r": -1})},
+		{"how many letters a line has", text(is{"m": 9}), text(is{"m": 99999999})},
+		{"how many letters together", text(is{"a": 9}), text(is{"a": -1})},
+		{"what holds a text", text(is{"g": 1}), text(is{"g": 2})},
+		{"how much larger", text(is{"z": 2}), text(is{"z": -2})},
 		{"a font", style(styled{"f": 0}), style(styled{"f": -1})},
 		{"six shades", style(styled{"q": shade(6, 1)}), style(styled{"q": shade(7, 1)})},
 		{"ten colours", style(styled{"q": shade(1, 10)}), style(styled{"q": shade(1, 11)})},
@@ -804,6 +934,7 @@ func TestLimitsOfMeasures(t *testing.T) {
 		{"three points of a text", text(is{"u": [][]int{{0}, {0}, {0}}}), text(is{"u": [][]int{{0}, {0}, {0}, {0}}})},
 		{"forty at a point", text(is{"u": [][]int{slices.Repeat([]int{0}, 40)}}), text(is{"u": [][]int{slices.Repeat([]int{0}, 41)}})},
 		{"the first at a point", text(is{"u": [][]int{{0}}}), text(is{"u": [][]int{{-1}}})},
+		{"lines of a text", text(is{"b": slices.Repeat([]at{{0, 0, 1, 1}}, 20)}), text(is{"b": slices.Repeat([]at{{0, 0, 1, 1}}, 21)})},
 		{"a text somewhere", text(nil), text(is{"b": []at{}})},
 		{"a text in boxes", text(is{"b": []at{{0, 0, 1, 1}, {0, 0, 1, 1}}}), text(is{"b": []at{{0, 0, 1, 1}, {0, 0, -1, 1}}})},
 		{"tones", text(is{"o": is{"e": 0, "q": [][]float64{black, white}}}), text(is{"o": is{"e": 9, "q": [][]float64{black, white}}})},
@@ -880,7 +1011,7 @@ func TestReportInWords(t *testing.T) {
 	place := Place{Words: "a", Box: [4]float64{1, 2, 3, 4}}
 	for want, r := range map[string]Report{
 		"": {},
-		"Not told: 1 elements were not looked at: the page is too large.":                                                 {Left: 1},
+		"Not told: 1 elements were not looked at: they are too many, or cannot be measured.":                              {Left: 1},
 		"Not told: 1 more findings: correct these first.\nNot told: 2 pictures had not come yet: they were not measured.": {More: 1, Awaited: 2},
 		ours + "\n- is. Fix: do.":                                {Findings: []Finding{{What: "is", Fix: "do."}}},
 		ours + "\n  \"a\" at x 1, y 2, 3 x 4 px":                 {Look: []Place{place}},

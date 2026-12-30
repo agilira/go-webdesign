@@ -56,7 +56,7 @@ func (p *page) cut(t text) (why string, by int) {
 }
 
 // unseen is for what only who listens to the page meets.
-func (e element) unseen() bool { return min(e.box[2], e.box[3]) < 3 || e.look.Clipped }
+func (e *element) unseen() bool { return min(e.box[2], e.box[3]) < 3 || e.look.Clipped }
 
 // leaves says how the lines of a text go past the box that holds them.
 func (p *page) leaves(t text, holds int, font float64) string {
@@ -125,8 +125,8 @@ func (p *page) cutAround(t text, holds int, font float64) (why string, by int) {
 		if p.closes(el) || tries == 0 {
 			break
 		}
-		e := p.Els[el]
-		why := p.crosses(t, e, font)
+		e := &p.Els[el]
+		why := p.crosses(&t, e, font)
 		if el != holds && p.counts(why, holds, el, placed) {
 			return why, el
 		}
@@ -148,11 +148,14 @@ func (p *page) counts(why string, holds, el int, placed bool) bool {
 	return why == isCut && !p.peeks(holds, el) || why == comesOut && !placed && p.Els[el].stands()
 }
 
-func (e element) rolls() bool { return scrolls(e.look.FlowX) || scrolls(e.look.FlowY) }
+func (e *element) rolls() bool { return scrolls(e.look.FlowX) || scrolls(e.look.FlowY) }
 
-func (p *page) crosses(t text, e element, font float64) string {
+func (p *page) crosses(t *text, e *element, font float64) string {
 	if e.unseen() {
 		return ""
+	}
+	if !hides(e.look.FlowX) && !hides(e.look.FlowY) && t.bottom <= e.box.bottom()+font/3 {
+		return "" // nothing cuts it, and it is all in
 	}
 	for _, b := range t.boxes {
 		if throughLetters(b, e, font*0.35) {
@@ -191,16 +194,16 @@ func rows(display string) bool {
 	return strings.Contains(display, "flex") || strings.Contains(display, "grid")
 }
 
-func (e element) slides() bool {
+func (e *element) slides() bool {
 	return e.look.Place == "fixed" || e.look.Place == "sticky" || e.look.Moved || e.Moving
 }
 
 // on says whether something e paints by itself is at a point.
-func (e element) on(x, y float64) bool {
+func (e *element) on(x, y float64) bool {
 	return slices.ContainsFunc(e.Extras, func(o extra) bool { return o.Paints != 0 && o.box.has(x, y) })
 }
 
-func throughLetters(b box, e element, half float64) bool {
+func throughLetters(b box, e *element, half float64) bool {
 	y, side, edge := b.midY(), e.box.right(), e.box.bottom()
 	if hides(e.look.FlowY) && y > edge-half+1 && y < edge+half {
 		return !e.on(b.midX(), edge-2) // it fades there
@@ -261,9 +264,13 @@ func (j *judge) textCovered(r rule) {
 	}
 }
 
-// known is an element by its name, when it is no word of the page's own.
+// names are those of what is often over a text.
+var names = strings.Fields("a article aside blockquote body button canvas dd details dialog div dl dt embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header iframe img input label li main nav object ol p picture pre section select span summary svg table tbody td textarea th thead tr ul video")
+
+// known is an element by its name, when it is not one the page made up: that
+// may be a word to who reads it.
 func known(tag string) string {
-	if len(tag) > 10 || strings.ContainsFunc(tag, func(r rune) bool { return r < '0' || r > 'z' || r > '9' && r < 'a' }) {
+	if !slices.Contains(names, tag) {
 		return "another element"
 	}
 	return "a <" + tag + ">"
@@ -285,18 +292,19 @@ func (j *judge) cover(el int, under []int) (by int, there bool) {
 
 // deck says whether el is in a card of a pile by is another card of.
 func (p *page) deck(el, by int) bool {
-	b := p.Els[by]
-	for x := range p.up(el) {
-		if a := p.Els[x]; a.Parent == b.Parent {
-			return a.piled(b)
-		}
+	b := &p.Els[by]
+	if b.Parent < 0 {
+		return false
 	}
-	return false
+	// those of one parent are in order: the last that begins before el
+	cards := p.Els[b.Parent].kids
+	i, _ := slices.BinarySearchFunc(cards, p.Els[el].order+1, func(k, order int) int { return cmp.Compare(p.Els[k].order, order) })
+	return i > 0 && p.within(el, cards[i-1]) && p.Els[cards[i-1]].piled(b)
 }
 
 // piled says whether two elements are laid one on the other, of one size.
-func (a element) piled(b element) bool {
-	return a.look.Place == "absolute" && b.look.Place == "absolute" && math.Abs(a.box[2]-b.box[2]) < 2 && math.Abs(a.box[3]-b.box[3]) < 2
+func (e *element) piled(by *element) bool {
+	return e.look.Place == "absolute" && by.look.Place == "absolute" && math.Abs(e.box[2]-by.box[2]) < 2 && math.Abs(e.box[3]-by.box[3]) < 2
 }
 
 // figure is for a number drawn large, 01, that is there to be looked at.
@@ -335,7 +343,7 @@ func (j *judge) readable(r rule, t text, dark, pale []float64) {
 	}
 	if most < takes-0.05 {
 		j.found(r, hit{el: t.El, words: t.Words, minor: most > takes*0.93, fix: easier(e, ground, takes), what: fmt.Sprintf("is hard to read on what is behind it: its contrast %s %.1f, it takes %.1f", how, most, takes)})
-	} else if !clear(over(ink, ground), dark, pale, takes) {
+	} else if !legible(over(ink, ground), dark, pale, takes) {
 		j.unread(t) // it is read here, and may not be there
 	}
 }
@@ -349,6 +357,7 @@ func (j *judge) unread(t text) {
 	}
 	var f Finding
 	j.locate(&f, j.Els[t.El])
+	f.count(j.source)
 	at := Place{Words: clean(t.Words, maxWords), Line: f.Line, Tag: f.Tag, Box: around(t.boxes)}
 	under := t.Under[0][slices.Index(t.Under[0], t.El):]
 	if i := slices.IndexFunc(under, func(x int) bool { return j.Els[x].pictured() }); i >= 0 {
@@ -376,8 +385,8 @@ func around(boxes []box) box {
 	return all
 }
 
-// clear says whether an ink is read on all there is between two colours.
-func clear(ink, dark, pale []float64, takes float64) bool {
+// legible says whether an ink is read on all there is between two colours.
+func legible(ink, dark, pale []float64, takes float64) bool {
 	l := light(ink)
 	between := l > light(dark) && l < light(pale)
 	return !between && min(contrast(ink, dark), contrast(ink, pale)) >= takes-0.05

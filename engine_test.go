@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -51,6 +52,7 @@ func drawnURL(c string, w, h int) string {
 type drawn struct {
 	name, body string
 	narrow     bool
+	slow       int // ms each look at the clock takes
 	want       []string
 	says, has  string
 	unread     int  // texts whose ground is not known
@@ -132,10 +134,31 @@ var pages = []drawn{
 	{name: "pale by its opacity", body: `<p style="opacity:.3">Prenota</p>`, want: []string{"low-contrast"}, says: "raise the opacity"},
 	{name: "fields named as what is asked", body: `<form name=querySelectorAll><input name=matches><input name=tagName><input name=checkVisibility><input name=childNodes><input name=getAttribute><input name=shadowRoot><input name=offsetParent><input name=getBoundingClientRect></form><img name=body alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAMzMzAAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=="><p style="color:#ccc">pallido</p>`, want: []string{"low-contrast"}},
 	{name: "tags badly written", body: `<div"class="x">ciao</div><p<b>ciao</b></p><a style="position:absolute;left:-99999999px">via</a><p style="color:#ccc">pallido</p>`, want: []string{"low-contrast"}},
+	{name: "words written in a component", body: component("color:#fff", "Prenota il tavolo", `<div style="background:#123;padding:20px"><slot></slot></div>`)},
+	{name: "dark words written in a dark component", body: component("color:#234", "Prenota il tavolo", `<div style="background:#123;padding:20px"><slot></slot></div>`), want: []string{"low-contrast"}},
+	{name: "words written in a component with a ground", body: component("color:#fff;background:#123", "Prenota il tavolo", `<div style="padding:20px"><slot></slot></div>`)},
+	{name: "words on two grounds of a component", body: component("color:#fff;background:#fff", "Prenota il tavolo", `<div style="background:#123;padding:20px"><slot></slot></div>`)},
+	{name: "words written in a component of another", body: component("color:#fff", "Prenota il tavolo", `<x-b><slot></slot></x-b>`)},
+	{name: "a component with something clear over its words", body: component("", "<span>Prenota il tavolo adesso</span>", `<div style="background:#fff;padding:20px;position:relative"><slot></slot><i style="position:absolute;left:0;top:0;bottom:0;width:60px"></i></div>`)},
+	{name: "dark words under something clear in a component", body: component("color:#234", "<span>Prenota il tavolo adesso</span>", `<div style="background:#123;padding:20px;position:relative"><slot></slot><i style="position:absolute;inset:0"></i></div>`), want: []string{"low-contrast"}},
+	{name: "words written in a component on a card", body: `<section style="background:#fff;padding:9px">` + component("color:#fff", "<span>Prenota il tavolo</span>", `<div style="background:#123;padding:20px"><slot></slot></div>`) + `</section>`},
+	{name: "a picture called host", body: `<img name=host alt="" src="data:,"><p style="color:#ccc">pallido</p>`, want: []string{"image-missing", "low-contrast"}},
+	{name: "small fields in clips that leave them", narrow: true, body: `<style>input{font-size:13px;padding:12px}</style><div style="clip:rect(0 0 0 0)"><input aria-label=a></div>`, want: []string{"field-small"}},
+	{name: "small field in a clip with no right side", narrow: true, body: `<div style="position:absolute;clip:rect(0 auto 60px 0);width:200px;height:60px"><input aria-label=a style="font-size:13px;padding:12px"></div>`, want: []string{"field-small"}},
+	{name: "a sign that is a component nobody hears", body: strings.Replace(component("color:#ddd", "home", `<span><slot></slot></span>`), "<x-a>", "<x-a aria-hidden=true>", 1)},
+	{name: "a component seen while passing", body: component("", strings.Repeat(paragraph, 3), `<div><slot></slot></div>`) + `<script>__passing();document.querySelector("x-a").shadowRoot.firstChild.style.opacity=0</script>`},
+	{name: "a component whose words wait", body: component("", strings.Repeat(paragraph, 3), `<div style="opacity:0"><slot></slot></div>`) + `<script>__passing()</script>`, want: []string{"content-hidden"}},
+	{name: "a component in another", body: `<x-a></x-a><script>{const a=document.querySelector("x-a").attachShadow({mode:"open"});a.innerHTML="<p>fuori</p><x-b></x-b>";a.querySelector("x-b").attachShadow({mode:"open"}).innerHTML="<p style='color:#ccc'>dentro</p>"}</script>`, want: []string{"low-contrast"}},
+	{name: "components in one place", body: `<style>x-a{position:absolute;left:0;top:0;width:200px;height:60px}</style><x-a></x-a><x-a></x-a><p style="color:#ccc;margin-top:200px">pallido</p><script>for(const e of document.querySelectorAll("x-a"))e.attachShadow({mode:"open"}).innerHTML="<p style='background:#fff'>dentro</p>"</script>`, want: []string{"low-contrast"}},
+	{name: "lists written their own way", body: `<p style="color:#ccc">pallido</p><script>Array.prototype.toJSON=function(){return "["+this.join()+"]"};Object.prototype.toJSON=()=>1</script>`, want: []string{"low-contrast"}},
+	{name: "lists nobody can change", body: `<p style="color:#ccc">pallido</p><script>Object.prototype.get=()=>1;Array.prototype.toJSON=()=>7;Object.freeze(Array.prototype)</script>`, want: []string{"low-contrast"}},
+	{name: "a slow computer", slow: 400, body: strings.Repeat("<p>uno</p>", 20), says: "elements were not looked at"},
+	{name: "a list that breaks", body: `<p style="color:#ccc">pallido</p><script>Array.prototype.includes=()=>{throw 1}</script>`, says: "places were not looked at"},
+	{name: "a browser with no toSorted", body: `<p style="color:#ccc">pallido</p><script>delete Array.prototype.toSorted</script>`, want: []string{"low-contrast"}},
 	{name: "transitions of everything", body: `<style>*{transition:all 1s;transition-behavior:allow-discrete}</style><p style="color:#ccc;pointer-events:none">pallido</p>`, want: []string{"low-contrast"}},
 	{name: "drawings without end", body: strings.Repeat(`<button aria-label=a style="width:40px;height:40px;padding:0"><svg width=20 height=20>`+strings.Repeat(`<path d="M0 0h1"/>`, 20)+`</svg></button>`, 200) + `<button aria-label=a><svg width=20 height=20><path d="` + strings.Repeat("M1 1L9 9", 50000) + `"/></svg></button>`},
 	{name: "a drawing that takes all the time", body: `<script>let n=0;const f=SVGGeometryElement.prototype.isPointInStroke;SVGGeometryElement.prototype.isPointInStroke=function(p){if(n++<600){let x=1;for(let i=0;i<3e6;i++)x=Math.sqrt(x+i);window.kept=x}return f.call(this,p)}</script><button aria-label=a style="` + round + `">` + plus + `</button><p style="color:#ccc">pallido</p>`, want: []string{"low-contrast"}},
-	{name: "a line of links without end", body: `<p>` + strings.Repeat(`e <a href="#">la</a> `, 4000) + `</p>`},
+	{name: "a line of links without end", body: `<p>` + strings.Repeat(`e <a href="#">la</a> `, 4000) + `</p>`, want: []string{"line-long"}},
 
 	{name: "pale on a pale shade", body: `<div style="background:linear-gradient(#fff,#f1f5f9);padding:20px;color:#fff">Non si vede</div>`, want: []string{"low-contrast"}, says: "at most"},
 	{name: "white on a dark shade", body: `<div style="background:linear-gradient(90deg,#123,#345);padding:20px;color:#fff">Si vede</div>`, sure: true},
@@ -194,6 +217,80 @@ var pages = []drawn{
 	{name: "wide table after what is cut in a box with a shadow", narrow: true, body: `<div style="overflow:hidden;filter:drop-shadow(0 0 1px #000);height:90px"><div id=blob style="position:absolute;left:300px;width:300px;height:80px"></div></div><div id=listino style="width:700px;height:20px"></div>`, want: []string{"page-too-wide"}, says: "id=listino"},
 	{name: "wide table after a panel out of the window", narrow: true, body: `<div style="position:fixed;left:100%;width:300px;height:90px"></div><div id=listino style="width:700px;height:20px"></div>`, want: []string{"page-too-wide"}, says: "id=listino"},
 	{name: "wide table after a box that paints within", narrow: true, body: `<div style="contain:paint;height:40px"><div style="width:900px;height:20px"></div></div><div id=listino style="width:700px;height:20px"></div>`, want: []string{"page-too-wide"}, says: "id=listino"},
+	{name: "small print", body: `<p style="font-size:10px">` + paragraph + `</p>`, want: []string{"text-small"}},
+	{name: "small label", body: `<p style="font-size:11px">Novità</p><p>` + paragraph + `</p>`},
+	{name: "lines across the page", body: `<p>` + paragraph + paragraph + paragraph + `</p>`, want: []string{"line-long"}},
+	{name: "lines of a column", body: `<p style="max-width:65ch">` + paragraph + paragraph + `</p>`},
+	{name: "lines of Chinese across the page", body: `<p lang=zh>` + strings.Repeat("这是一个很长的段落用来测试每行的字数是否合适", 14) + `</p>`, want: []string{"line-long"}},
+	{name: "lines of Chinese in a column", body: `<p lang=zh style="max-width:36em">` + strings.Repeat("这是一个很长的段落用来测试每行的字数是否合适", 14) + `</p>`},
+	{name: "lines close to each other", body: `<p style="max-width:60ch;line-height:1.1">` + paragraph + `</p>`, want: []string{"lines-tight"}},
+	{name: "title of close lines", body: `<h1 style="max-width:9em;font-size:44px;line-height:1.05">Una casa sul mare per chi ama davvero il silenzio e la luce</h1>`},
+	{name: "paragraph in capitals", body: `<p style="max-width:60ch;text-transform:uppercase">` + paragraph + `</p>`, want: []string{"text-capitals"}},
+	{name: "label in capitals", body: `<p style="text-transform:uppercase">Dal 1987 in via Roma</p>`},
+	{name: "field that makes a phone draw nearer", narrow: true, body: `<input aria-label="Posta" style="font-size:14px;padding:12px">`, want: []string{"field-small"}, says: `"Posta" is written at 14 px`},
+	{name: "field of a phone", narrow: true, body: `<input aria-label="Posta" style="font-size:16px;padding:12px">`},
+	{name: "small field of a desk", body: `<input aria-label="Posta" style="font-size:14px;padding:12px">`},
+	{name: "Japanese with a word in capitals", body: `<p lang=ja style="max-width:30em">` + strings.Repeat("このページはHTMLとCSSで書かれています。", 9) + `</p>`},
+	{name: "Arabic with a word in capitals", body: `<p dir=rtl lang=ar style="max-width:60ch">` + strings.Repeat("هذه الصفحة مكتوبة بلغة HTML منذ سنوات ", 6) + `</p>`},
+	{name: "Japanese put in capitals", body: `<p lang=ja style="max-width:30em;text-transform:uppercase">` + strings.Repeat("このページは美しいです。", 14) + `</p>`},
+	{name: "numbers and codes", body: `<p style="max-width:50ch">` + strings.Repeat("IT60 1234 5678 9012 3456 EUR ", 9) + `</p>`},
+	{name: "small label on more lines of the file", body: `<p style="font-size:11px">Ore` + "\n" + strings.Repeat(" ", 60) + `9-18</p><p style="text-transform:uppercase">Aperto oggi` + "\n" + strings.Repeat(" ", 90) + `dalle nove</p>`},
+	{name: "lines held apart by their paragraph", body: `<p style="line-height:1.6;max-width:40ch">Vedi <a href="#" style="line-height:1">` + paragraph + `</a></p>`},
+	{name: "lines no nearer than the letters are tall", body: `<p style="max-width:40ch">Vedi <a href="#" style="line-height:1">` + paragraph + `</a></p>`},
+	{name: "small title of close lines", body: `<h3 style="max-width:12em;font-size:22px;line-height:1.1">Una casa sul mare per chi ama davvero il silenzio e la luce</h3>`},
+	{name: "close lines of which two are seen", body: `<p style="width:300px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.1">` + paragraph + `</p>`},
+	{name: "code", body: `<pre style="overflow:auto;line-height:1.1"><code>` + strings.Repeat(strings.Repeat("func main() ", 11)+"\n", 5) + `</code></pre>`},
+	{name: "words around wide fields", body: `<p>` + strings.Repeat(`Da <input aria-label=a style="width:900px"> euro<br>`, 4) + `</p>`},
+	{name: "Arabic with its vowels in a column", body: `<p dir=rtl lang=ar style="max-width:65ch">` + strings.Repeat("هَذِهِ الصَّفْحَةُ مَكْتُوبَةٌ بِلُغَةٍ جَمِيلَةٍ مُنْذُ سَنَوَاتٍ ", 9) + `</p>`},
+	{name: "Korean across the page", body: `<p lang=ko>` + strings.Repeat("이것은 한 줄에 몇 글자가 있는지 알아보기 위한 긴 문단입니다 ", 12) + `</p>`, want: []string{"line-long"}},
+	{name: "large lines of a column", body: `<p style="width:36ch;transform:scale(2);transform-origin:0 0">` + paragraph + paragraph + `</p>`},
+	{name: "notes that are links", body: `<p>Un testo<sup style="font-size:.6em"><a href="#">1</a></sup> e<span style="vertical-align:super;font-size:9px">2</span></p>`},
+	{name: "long lines, each word by itself", body: `<p>` + split(paragraph+paragraph, `<span>`) + `</p>`, want: []string{"line-long"}},
+	{name: "long lines, each word in a box", body: `<p>` + split(paragraph+paragraph, `<span style="display:inline-block">`) + `</p>`, want: []string{"line-long"}},
+	{name: "long lines, each word in a box, some with a hyphen", body: `<p style="width:1100px">` + split(strings.Repeat("semi-automatico ben-fatto ", 30), `<span>`) + `</p>`, want: []string{"line-long"}},
+	{name: "long lines, each word in a box with its space", body: `<p>` + strings.ReplaceAll(split(paragraph+paragraph, `<span style="display:inline-block">`), "</span> ", "&nbsp;</span>") + `</p>`, want: []string{"line-long"}},
+	{name: "long lines, each word by itself and one in bold", body: `<p>` + strings.Replace(split(paragraph+paragraph, `<span>`), "<span>guarda</span>", "<b>guarda</b>", 1) + `</p>`, want: []string{"line-long"}},
+	{name: "small names set apart a little", body: `<div style="font-size:11px;width:300px;text-transform:uppercase">` + strings.Repeat(`<span style="display:inline-block;margin-right:8px">Pane</span>`, 40) + `</div>`},
+	{name: "small names in a list", body: `<ul style="font-size:11px;width:300px">` + strings.Repeat(`<li style="display:inline">#pane</li> `, 40) + `</ul>`},
+	{name: "capitals, each word by itself and one not", body: `<p style="max-width:50ch">` + split(strings.ToUpper(paragraph)+"e poi basta", `<span>`) + `</p>`},
+	{name: "long lines, each letter by itself", body: `<p>` + letters(paragraph+paragraph) + `</p>`, want: []string{"line-long"}},
+	{name: "close lines, each word in a box", body: `<p style="max-width:40ch;line-height:1.05">` + split(paragraph, `<span style="display:inline-block">`) + `</p>`, want: []string{"lines-tight"}},
+	{name: "small text, each word by itself", body: `<p style="max-width:50ch;font-size:11px">` + split(paragraph, `<span>`) + `</p>`, want: []string{"text-small"}},
+	{name: "capitals, each word by itself", body: `<p style="max-width:50ch;text-transform:uppercase">` + split(paragraph, `<span>`) + `</p>`, want: []string{"text-capitals"}},
+	{name: "a column, each word in a box", body: `<p style="max-width:60ch;line-height:1.5">` + split(paragraph, `<span style="display:inline-block;line-height:1">`) + `</p>`},
+	{name: "a column, each letter by itself", body: `<p style="max-width:60ch;line-height:1.5">` + letters(paragraph) + `</p>`},
+	{name: "a small title, each word in a box", body: `<h3 style="max-width:12em;font-size:22px;line-height:1.1">` + split("Una casa sul mare per chi ama davvero il silenzio e la luce", `<span style="display:inline-block">`) + `</h3>`},
+	{name: "a menu in capitals", body: `<nav style="font-size:11px;text-transform:uppercase;line-height:2.6">` + strings.Repeat(`<a href="#" style="display:inline-block">Documentazione</a> `, 30) + `</nav>`},
+	{name: "labels in capitals", body: `<div style="font-size:11px;text-transform:uppercase;line-height:1.1">` + strings.Repeat(`<span style="display:inline-block;padding:4px 8px;background:#eee">Artigianato</span> `, 40) + `</div>`},
+	{name: "columns of words", body: strings.Repeat(`<li style="display:inline-block;width:32%">Colazione inclusa</li>`, 12)},
+	{name: "columns of capitals", body: `<div style="text-transform:uppercase;text-align:center;width:900px">` + strings.Repeat(`<b style="display:inline-block;width:24%">Colazione</b>`, 20) + `</div>`},
+	{name: "small labels of fields", body: `<div style="font-size:11px;width:300px">` + strings.Repeat(`<label>Cognome</label> <input aria-label=a style="width:120px;padding:8px"><br>`, 6) + `</div>`},
+	{name: "capitals of fields", body: `<div style="text-transform:uppercase;width:300px">` + strings.Repeat(`<label style="display:inline-block">Denominazione</label> <input aria-label=a style="width:20px;padding:8px"> `, 12) + `</div>`},
+	{name: "small labels on a shade", body: `<div style="font-size:11px;width:300px">` + strings.Repeat(`<span style="display:inline-block;background:linear-gradient(#eee,#ddd)">Artigianato</span> `, 20) + `</div>`},
+	{name: "small labels with a shadow", body: `<div style="font-size:11px;width:300px">` + strings.Repeat(`<span style="display:inline-block;box-shadow:0 0 2px #000">Artigianato</span> `, 20) + `</div>`},
+	{name: "small names of two words", body: `<div style="font-size:11px;width:300px">` + strings.Repeat(`<span style="display:inline-block">Pane caldo</span> `, 30) + `</div>`},
+	{name: "small names with a dot between", body: `<div style="font-size:11px;width:300px">` + strings.Repeat(`<span>Pane</span><svg width=6 height=6></svg>`, 50) + `</div>`},
+	{name: "small names one under the other", body: `<div style="font-size:11px">` + strings.Repeat(`<span>Pane</span><br>`, 12) + `</div>`},
+	{name: "small names on two lines", body: `<div style="font-size:11px;width:200px">` + strings.Repeat(`<span>Pane</span> `, 11) + `</div>`},
+	{name: "where one is", body: `<div style="font-size:11px;width:300px">` + strings.Repeat(`<li style="display:inline">Collezione</li> / `, 30) + `</div>`},
+	{name: "a small menu of links", body: `<nav style="font-size:11px;width:300px;line-height:3">` + strings.Repeat(`<a href="#">Documentazione</a> `, 20) + `</nav>`},
+	{name: "long lines read from the right, each word by itself", body: `<p dir=rtl>` + split(strings.Repeat("هذه الصفحة مكتوبة بلغة جميلة منذ سنوات ", 12), `<span>`) + `</p>`, want: []string{"line-long"}},
+	{name: "names set apart", body: `<div style="font-size:11px;text-transform:uppercase;line-height:1.1">` + strings.Repeat(`<span style="display:inline-block;margin-right:24px">Artigianato</span> `, 40) + `</div>`},
+	{name: "small letters in what is written in", narrow: true, body: `<div contenteditable aria-label="Nota" style="font-size:13px;padding:12px">Scrivi</div><div contenteditable=false style="font-size:13px">Letto</div>`, want: []string{"field-small"}},
+	{name: "a card's title of close lines", body: `<h3 style="font-size:20px;line-height:1.15;width:200px"><a href="#" style="display:block">Una casa sul mare per chi ama davvero il silenzio e la luce</a></h3>`},
+	{name: "a paragraph of which two lines are seen", body: `<div style="width:300px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.1"><p style="margin:0">` + paragraph + `</p></div>`},
+	{name: "code that wraps", body: `<pre style="white-space:pre-wrap;line-height:1.1">` + strings.Repeat(strings.Repeat("func main() ", 11)+"\n", 5) + `</pre>`},
+	{name: "an address", body: `<address style="line-height:1.1">Via Roma 1<br>95100 Catania<br>Italia</address>`},
+	{name: "small fields clipped away", narrow: true, body: `<style>input{font-size:13px;padding:12px}</style><div style="clip-path:inset(50%);width:200px;height:50px"><input></div><div style="position:absolute;clip:rect(0 0 0 0);width:200px;height:50px"><input></div><div style="position:absolute;left:-380px"><input tabindex=-1></div><div aria-hidden=true><input></div>`},
+	{name: "a field in a box cut aslant", narrow: true, body: `<section style="clip-path:polygon(0 0,100% 0,100% 95%,0 100%);padding:30px"><input aria-label=Posta style="font-size:13px;padding:12px"></section>`, want: []string{"field-small"}},
+	{name: "a field of a menu beside the page", narrow: true, body: `<div style="position:fixed;left:-300px;width:280px"><input aria-label=Cerca style="font-size:13px;padding:12px"></div>`, want: []string{"field-small"}},
+	{name: "small words that cannot be made large", body: `<p>Testo normale <span style="font-size:8px;transform:scale(2)">Scritta piccola che resta piccola</span></p>`, want: []string{"text-small"}},
+	{name: "a number on a dot", body: `<span style="display:inline-block;font-size:9px;background:#c00;color:#fff;padding:3px 6px">3</span>`},
+	{name: "small letters of a stamp", body: `<div style="width:90px;height:90px;transform:rotate(-12deg)"><span style="font-size:9px">a Catania</span></div>`, want: []string{"text-small"}},
+	{name: "small letters made large", body: `<p style="width:30em;font-size:9px;transform:scale(2);transform-origin:0 0">Una scritta che si vede grande</p>`},
+	{name: "small password", narrow: true, body: `<input type=password aria-label="Chiave" style="font-size:13px;padding:12px">`, want: []string{"field-small"}},
+	{name: "small fields nobody writes in", narrow: true, body: `<style>input{font-size:13px;padding:12px}</style><input style="visibility:hidden"><input style="position:absolute;left:-9999px"><div style="height:0;overflow:hidden"><input></div><input readonly value="Codice">`},
+	{name: "small field of a menu that slides in", narrow: true, body: `<div style="position:absolute;left:0;width:300px;transform:translateX(-100%)"><input aria-label="Cerca" style="font-size:13px;padding:12px"></div>`, want: []string{"field-small"}},
 	{name: "text to be looked at", body: `<div style="background:linear-gradient(90deg,#000,#fff);padding:20px;color:#777">Qui si, li no</div>`, unread: 1, says: `"Qui si, li no" at x 28, y 28`},
 
 	{name: "names of its own", body: `<p style="color:#ccc">pallido</p><script>class Map{}class Set{}class Range{}let innerWidth=3,scrollY=9;JSON.stringify=()=>"{}";performance.now=()=>1e9</script>`, want: []string{"low-contrast"}},
@@ -230,9 +327,12 @@ const pictures = `<script>addEventListener("DOMContentLoaded",()=>document.query
 func book(t *testing.T, pages []drawn) string {
 	t.Helper()
 	var b strings.Builder
-	b.WriteString(`<!doctype html><meta charset=utf-8><textarea id=all hidden></textarea><script>const got={};onmessage=e=>{got[e.data[0]]=e.data[1];if(Object.keys(got).length===` + fmt.Sprint(len(pages)) + `){const t=document.createElement("textarea");t.id="measured";t.textContent=JSON.stringify(got);document.body.replaceChildren(t)}}</script>`)
+	fmt.Fprintf(&b, `<!doctype html><meta charset=utf-8><textarea id=all hidden></textarea><script>const got={};onmessage=e=>{got[e.data[0]]=e.data[1];if(Object.keys(got).length===%d){const t=document.createElement("textarea");t.id="measured";t.textContent=JSON.stringify(got);document.body.replaceChildren(t)}}</script>`, len(pages))
 	for i, p := range pages {
-		page := fmt.Sprintf(`<!doctype html><meta charset=utf-8><script>{const measure=%s,errors=[],roots=()=>{const o=[document];for(const r of o)for(const e of(r===document?Document:DocumentFragment).prototype.querySelectorAll.call(r,"*"))if(e.shadowRoot instanceof ShadowRoot)o.push(e.shadowRoot);return o};window.__passing=()=>measure.passing(roots());addEventListener("error",e=>{if(e.message)errors.push(e.message)});addEventListener("load",()=>setTimeout(async()=>{let r;try{await measure.ready(roots());r=measure({roots:roots(),errors})}catch(e){r="failed: "+e+" "+e.stack}parent.postMessage([%d,r],"*")},150))}</script>`, Script(), i)
+		page := fmt.Sprintf(`<!doctype html><meta charset=utf-8><script>{const measure=%s,errors=[],roots=()=>{const o=[document];for(const r of o)for(const e of(r===document?Document:DocumentFragment).prototype.querySelectorAll.call(r,"*"))if(e.shadowRoot instanceof ShadowRoot)o.push(e.shadowRoot);return o};window.__passing=()=>measure.passing(roots());addEventListener("error",e=>{if(e.message)errors.push(e.message)});addEventListener("load",()=>setTimeout(async()=>{let r;try{await measure.ready(roots());r=measure({roots:roots(),errors});r=window.__after?.(r)??r}catch(e){r="failed: "+e+" "+e.stack}parent.postMessage([%d,r],"*")},150))}</script>`, Script(), i)
+		if p.slow > 0 {
+			page = fmt.Sprintf(`<!doctype html><script>{let n=0;performance.now=()=>n+=%d}</script>`, p.slow) + page
+		}
 		w := 1280
 		if p.narrow {
 			w = 390
@@ -244,6 +344,30 @@ func book(t *testing.T, pages []drawn) string {
 		t.Fatal(err)
 	}
 	return at
+}
+
+// component is an element of its own, with what is in it and its shadow; an
+// x-b in it is dark.
+func component(style, in, shadow string) string {
+	return `<style>x-a{display:inline-block;` + style + `}</style><x-a>` + in + `</x-a><script>{const a=document.querySelector("x-a").attachShadow({mode:"open"});a.innerHTML=` + strconv.Quote(shadow) + `;a.querySelector("x-b")?.attachShadow({mode:"open"}).append(Object.assign(document.createElement("div"),{innerHTML:"<slot></slot>",style:"background:#123;padding:20px"}))}</script>`
+}
+
+// split is a text with each word in an element of its own.
+func split(words, in string) string {
+	return in + strings.Join(strings.Fields(words), "</span> "+in) + "</span>"
+}
+
+// letters is a text with each letter in an element of its own.
+func letters(words string) string {
+	var b strings.Builder
+	for _, r := range words {
+		if r == ' ' {
+			b.WriteByte(' ')
+		} else {
+			fmt.Fprintf(&b, "<span>%c</span>", r)
+		}
+	}
+	return b.String()
 }
 
 func source(body string) string { return "<body style=\"font:16px sans-serif\">\n" + body }
@@ -312,13 +436,16 @@ func TestEngines(t *testing.T) {
 	inEngines(t, pages, checkPage)
 }
 
+// engines are the browsers a page is drawn in, each by how it is asked.
+var engines = []struct {
+	name string
+	open func(context.Context, *testing.T, string) string
+}{{"chrome", chrome}, {"webkit", webkit}}
+
 // inEngines gives check the measures of each page, by each browser there is.
 func inEngines(t *testing.T, pages []drawn, check func(*testing.T, string, drawn)) {
 	t.Helper()
-	for _, engine := range []struct {
-		name string
-		open func(context.Context, *testing.T, string) string
-	}{{"chrome", chrome}, {"webkit", webkit}} {
+	for _, engine := range engines {
 		t.Run(engine.name, func(t *testing.T) {
 			t.Parallel()
 			for some := range slices.Chunk(pages, 40) { // more in one window weigh on a small computer
@@ -326,10 +453,7 @@ func inEngines(t *testing.T, pages []drawn, check func(*testing.T, string, drawn
 				said := engine.open(ctx, t, book(t, some))
 				stop()
 				if said == "" {
-					if strings.Contains(os.Getenv("WEBDESIGN_ENGINES"), engine.name) {
-						t.Fatal("not on this computer")
-					}
-					t.Skip("not on this computer")
+					notHere(t, engine.name)
 				}
 				var got map[string]string
 				if err := json.Unmarshal([]byte(said), &got); err != nil {
@@ -343,13 +467,25 @@ func inEngines(t *testing.T, pages []drawn, check func(*testing.T, string, drawn
 	}
 }
 
+// notHere ends the test of a browser this computer has not: badly, when it
+// was asked for by name.
+func notHere(t *testing.T, engine string) {
+	t.Helper()
+	if strings.Contains(os.Getenv("WEBDESIGN_ENGINES"), engine) {
+		t.Fatal("not on this computer")
+	}
+	t.Skip("not on this computer")
+}
+
 func checkPage(t *testing.T, measures string, p drawn) {
 	t.Helper()
 	r, err := Check([]byte(measures), Options{Source: []byte(source(p.body))})
 	if err != nil {
 		t.Fatalf("%v: %.300s", err, measures)
 	}
-	p.checkLeft(t, r)
+	if p.slow == 0 {
+		p.checkLeft(t, r)
+	}
 	rules := rulesOf(t, r)
 	if p.has != "" && slices.Contains(rules, p.has) {
 		return

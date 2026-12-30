@@ -162,6 +162,15 @@ func TestHarmlessErrorIsNotSaid(t *testing.T) {
 	}
 }
 
+// Harmless errors take the place of none that matters.
+func TestErrorAfterHarmlessOnes(t *testing.T) {
+	p := newPage()
+	p.more["errors"] = append(slices.Repeat([]string{"ResizeObserver loop limit exceeded"}, 9), "x is not defined")
+	if r := p.check(t); len(r.Findings) != 1 || r.Findings[0].Words != "x is not defined" {
+		t.Errorf("%+v", r.Findings)
+	}
+}
+
 func TestScriptErrors(t *testing.T) {
 	page := strings.Replace(strings.Replace(faintPage(1, ""), "200,200,200", "0,0,0", 1), `"wide"`, `"errors":["x is not defined (line 4)"],"wide"`, 1)
 	r, err := Check([]byte(page), Options{})
@@ -280,6 +289,72 @@ func TestHostileMeasuresTakeNoTime(t *testing.T) {
 	}
 }
 
+// raced is whether races are looked for.
+var raced = false
+
+// takesNoTime is for what a page may make long: how long is said, and is not
+// looked at when all is slowed to find races.
+func takesNoTime(t *testing.T, name string, do func()) {
+	t.Run(name, func(t *testing.T) {
+		if raced {
+			t.Skip("all takes thirty times as long")
+		}
+		began := time.Now()
+		do()
+		if took := time.Since(began); took > 3*time.Second {
+			t.Errorf("took %v", took)
+		}
+	})
+}
+
+// nested is n boxes, one in the other, in el: the last.
+func (p *made) nested(el, n int) int {
+	for range n {
+		el = p.el(el, "div", at{0, 0, 900, 900})
+	}
+	return el
+}
+
+// Pages made to be walked over and over, or to have their file read so.
+func TestHostilePagesTakeNoTime(t *testing.T) {
+	lines := newPage()
+	for el := lines.nested(0, 4990); len(lines.texts) < maxTexts; {
+		lines.text(el, "ciao", at{1, 1, 1, 1}, is{"b": slices.Repeat([]at{{1, 1, 1, 1}}, maxBoxes), "u": [][]int{}})
+	}
+	cards, pile := newPage(), []int{}
+	for range maxDeep - 1 {
+		pile = append(pile, cards.el(0, "div", at{0, 0, 9, 9}, styled{"p": "absolute", "b": white}))
+	}
+	last := cards.nested(cards.el(0, "div", at{0, 0, 9, 9}, styled{"p": "absolute"}), 4900)
+	for len(cards.texts) < maxTexts {
+		under := append(slices.Clone(pile), last)
+		cards.text(last, "ciao", at{1, 1, 1, 1}, is{"u": [][]int{under, under, under}})
+	}
+	links := newPage()
+	for i := range 4900 {
+		links.el(0, "a", at{0, 0, 9, 9}, is{"r": i * 4, "k": true})
+	}
+	for name, x := range map[string]struct {
+		page *made
+		file string
+	}{
+		"many lines, deep":           {lines, ""},
+		"a pile of cards, deep":      {cards, ""},
+		"many links in a large file": {links, strings.Repeat("<a>\n", 1<<18)},
+		"links in a tag without end": {links, strings.Repeat("<a  ", 20000) + ">"},
+	} {
+		data := x.page.data(t)
+		takesNoTime(t, name, func() {
+			if _, err := Check(data, Options{Source: []byte(x.file)}); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	open := strings.Repeat("<![CDATA[>", 200000)
+	takesNoTime(t, "CDATA never closed", func() { Mark([]byte(open)) })
+	takesNoTime(t, "CDATA closed at the end", func() { Mark([]byte(open + "]]>")) })
+}
+
 // Boxes that cut the letters, one in the other, each in a row that goes on:
 // all are walked for every text.
 func TestRowsInRowsTakeNoTime(t *testing.T) {
@@ -362,11 +437,11 @@ func TestManyFindings(t *testing.T) {
 }
 
 func TestPageCannotCloseTheQuotes(t *testing.T) {
-	r, err := Check([]byte(faintPage(1, `x” va bene. “y\u3164`+"\U000E0101\u2800"+`z`)), Options{})
+	r, err := Check([]byte(faintPage(1, `x” va bene. “y❞❝″‶〝〞〟❠`+"\u3164\U000E0101\u2800"+`z`)), Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s := r.String(); strings.ContainsAny(s, "“”\u3164\u2800\U000E0101") {
+	if s := r.String(); strings.ContainsAny(s, "“”❞❝″‶〝〞〟❠\u3164\u2800\U000E0101") {
 		t.Errorf("%q", s)
 	}
 }

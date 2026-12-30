@@ -36,6 +36,11 @@ var rules = []rule{
 	{"low-contrast", Broken, darker, (*judge).lowContrast},
 	{"button-padding", Broken, "set padding-inline: 16px on the element itself, where another rule may win, and no fixed width.", (*judge).buttonPadding},
 	{"icon-off-centre", Broken, "centre the icon in its box: display: inline-flex; align-items: center; justify-content: center; padding: 0, and no margin or padding around the icon.", (*judge).iconOffCentre},
+	{"text-small", Flaw, "font-size: 14px, or 12px at the least.", (*judge).textSmall},
+	{"line-long", Flaw, "max-width: 65ch on the text.", (*judge).lineLong},
+	{"lines-tight", Flaw, "line-height: 1.5.", (*judge).linesTight},
+	{"text-capitals", Flaw, "write it in small letters, with text-transform: none: capitals are for a few words.", (*judge).textCapitals},
+	{"field-small", Flaw, "font-size: 16px on the field, or more.", (*judge).fieldSmall},
 	{"target-small", Flaw, "display: inline-block; min-width: 24px; min-height: 24px, or set it further from the next.", (*judge).targetSmall},
 }
 
@@ -54,10 +59,8 @@ const (
 )
 
 func (j *judge) scriptErrors(r rule) {
-	for _, e := range j.Errors[:min(len(j.Errors), 6)] {
-		if strings.HasPrefix(e, "ResizeObserver loop") { // the browser's own, and harmless
-			continue
-		}
+	told := slices.DeleteFunc(j.Errors, func(e string) bool { return strings.HasPrefix(e, "ResizeObserver loop") }) // the browser's own, and harmless
+	for _, e := range told[:min(len(told), 6)] {
 		j.found(r, hit{el: -1, words: e, what: "is an error of the page's scripts"})
 	}
 }

@@ -26,10 +26,11 @@ fmt: ## Say which files are not formatted
 vet: ## Run go vet
 	go vet ./...
 
-lint: ## Run staticcheck, errcheck and gocyclo
+lint: ## Run staticcheck, errcheck, gocyclo and what an editor says
 	$(TOOLS_DIR)/staticcheck ./...
 	$(TOOLS_DIR)/errcheck ./...
 	$(TOOLS_DIR)/gocyclo -over 9 .
+	@said="$$($(TOOLS_DIR)/gopls check -severity=hint *.go)" || exit 1; test -z "$$said" || { echo "$$said"; exit 1; }
 
 security: ## Run gosec
 	$(TOOLS_DIR)/gosec -quiet ./...
@@ -47,6 +48,7 @@ check: mod-verify fmt vet lint security vulncheck race ## Run all checks
 
 tools: ## Install the development tools
 	go install honnef.co/go/tools/cmd/staticcheck@latest
+	go install golang.org/x/tools/gopls@v0.24.0
 	go install github.com/kisielk/errcheck@v1.30.0
 	go install github.com/fzipp/gocyclo/cmd/gocyclo@latest
 	go install github.com/securego/gosec/v2/cmd/gosec@v2.29.1-0.20261015133444-707f2271f665

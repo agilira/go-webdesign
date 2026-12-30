@@ -26,12 +26,13 @@ var measureJS string
 func Script() string { return measureJS }
 
 // MaxMeasures bounds the bytes of measures read. A page of 5000 elements,
-// as many as are looked at, takes about a quarter of it.
+// as many as are looked at, takes from a quarter of it to nearly all.
 const MaxMeasures = 2 << 20
 
 const (
 	maxEls    = 5000
 	maxTexts  = 1500
+	maxBoxes  = 20 // of a text
 	maxNumber = 1e7
 	maxDeep   = 40 // elements told at a point: past it there may be more
 )
@@ -47,28 +48,31 @@ func (b box) midX() float64 { return b[0] + b[2]/2 }
 func (b box) midY() float64 { return b[1] + b[3]/2 }
 
 type look struct {
-	Ink     []float64 `json:"c"`
-	Ground  []float64 `json:"b"`
-	Opacity float64   `json:"o"`
-	Font    float64   `json:"f"`
-	Weight  float64   `json:"w"`
-	Display string    `json:"d"`
-	Place   string    `json:"p"`
-	FlowX   string    `json:"x"`
-	FlowY   string    `json:"y"`
-	Fit     string    `json:"j"`
-	Border  []float64 `json:"n"`
-	Image   bool      `json:"i"`
-	Shades  shades    `json:"q"` // its shades, in front first, each by the colours it goes through; nil when not told
-	Photo   bool      `json:"u"` // a picture is under them
-	Part    bool      `json:"z"` // Image is not on all of it
-	Glass   bool      `json:"v"` // what is behind it is seen through, not as it is
-	Mixed   bool      `json:"m"`
-	Frames  int       `json:"r"` // 1 when what is absolute in it is laid in it, 2 when also cut
-	OwnInk  bool      `json:"h"`
-	Dots    bool      `json:"e"`
-	Clipped bool      `json:"k"`
-	Moved   bool      `json:"t"`
+	Ink        []float64 `json:"c"`
+	Ground     []float64 `json:"b"`
+	Opacity    float64   `json:"o"`
+	Font       float64   `json:"f"`
+	Weight     float64   `json:"w"`
+	LineHeight float64   `json:"l"` // px, 0 when it is the font's own
+	Display    string    `json:"d"`
+	Place      string    `json:"p"`
+	FlowX      string    `json:"x"`
+	FlowY      string    `json:"y"`
+	Fit        string    `json:"j"`
+	Border     []float64 `json:"n"`
+	Image      bool      `json:"i"`
+	Shades     shades    `json:"q"` // its shades, in front first, each by the colours it goes through; nil when not told
+	Photo      bool      `json:"u"` // a picture is under them
+	Part       bool      `json:"z"` // Image is not on all of it
+	Glass      bool      `json:"v"` // what is behind it is seen through, not as it is
+	Mixed      bool      `json:"m"`
+	Frames     int       `json:"r"` // 1 when what is absolute in it is laid in it, 2 when also cut
+	OwnInk     bool      `json:"h"`
+	Dots       bool      `json:"e"`
+	Clipped    bool      `json:"k"`
+	Shut       bool      `json:"g"` // clipped to nothing
+	Raised     bool      `json:"a"` // a note, or the like, beside larger letters
+	Moved      bool      `json:"t"`
 }
 
 type element struct {
@@ -79,6 +83,7 @@ type element struct {
 	Style    int         `json:"s"`
 	Control  bool        `json:"k"`
 	Sentence bool        `json:"i"`
+	Writes   bool        `json:"f"` // a field one writes in, or chooses from
 	Off      bool        `json:"x"`
 	Moving   bool        `json:"a"`
 	Extras   list[extra] `json:"g"` // its ::before and ::after
@@ -128,16 +133,24 @@ type tones struct {
 }
 
 type text struct {
-	El      int             `json:"e"`
-	Words   string          `json:"w"`
-	Letters int             `json:"n"`
-	Read    bool            `json:"l"` // letters or figures, not a sign
-	Field   bool            `json:"f"`
-	RawBox  list[[]float64] `json:"b"`
-	Under   list[[]int]     `json:"u"` // what is at its middle, and near its ends, the first in front
-	Tones   *tones          `json:"o"`
+	El       int             `json:"e"`
+	Words    string          `json:"w"`
+	Letters  int             `json:"n"`
+	Read     bool            `json:"l"` // letters or figures, not a sign
+	Field    bool            `json:"f"`
+	Capitals int             `json:"k"` // how many, when no letter is small
+	Rows     int             `json:"r"` // its lines, 0 for one
+	Longest  int             `json:"m"` // letters the longest of them holds
+	Wide     bool            `json:"s"` // most letters are as wide as tall
+	Grown    float64         `json:"z"` // times as large as written, 0 for as large
+	Block    int             `json:"g"` // what holds it and those it is one text with, of which it is the first, 0 for none
+	Together int             `json:"a"` // letters of them all
+	RawBox   list[[]float64] `json:"b"`
+	Under    list[[]int]     `json:"u"` // what is at its middle, and near its ends, the first in front
+	Tones    *tones          `json:"o"`
 
-	boxes []box
+	boxes  []box
+	bottom float64 // of the lowest
 }
 
 type pair struct {
@@ -295,7 +308,7 @@ func (p *page) checkStyles() error {
 			s.Border = make([]float64, 4)
 		}
 		colours := isColour(s.Ink) && isColour(s.Ground) && s.Shades.valid()
-		if !colours || len(s.Border) != 4 || !fits(0, 1, s.Opacity) || !fits(0, maxNumber, append(s.Border, s.Font, s.Weight)...) {
+		if !colours || len(s.Border) != 4 || !fits(0, 1, s.Opacity) || !fits(0, maxNumber, append(s.Border, s.Font, s.Weight, s.LineHeight)...) {
 			return invalid("style", i)
 		}
 	}
@@ -353,7 +366,8 @@ func (e *element) inherit(before []element) {
 // where it ends is said once.
 func (p *page) up(el int) iter.Seq[int] {
 	return func(yield func(int) bool) {
-		for ; el >= 0 && yield(el); el = p.Els[el].Parent {
+		for el >= 0 && yield(el) {
+			el = p.Els[el].Parent
 		}
 	}
 }
@@ -398,9 +412,10 @@ func (t *tones) valid(p *page) bool {
 func (p *page) checkText(t *text) bool {
 	var ok bool
 	t.boxes, ok = toBoxes(t.RawBox)
-	if !ok || !p.has(t.El) || len(t.boxes) == 0 || len(t.Under) > 3 || !t.Tones.valid(p) {
+	if !ok || !p.hasAll([]int{t.El, t.Block}) || len(t.boxes) == 0 || len(t.boxes) > maxBoxes || len(t.Under) > 3 || !fits(0, maxNumber, float64(t.Letters), float64(t.Capitals), float64(t.Rows), float64(t.Longest), float64(t.Together), t.Grown) || !t.Tones.valid(p) {
 		return false
 	}
+	t.bottom = around(t.boxes).bottom()
 	return !slices.ContainsFunc(t.Under, func(under []int) bool { return !p.checkUnder(under, t.El) })
 }
 

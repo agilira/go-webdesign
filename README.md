@@ -17,6 +17,8 @@ go-webdesign looks at a page in the browser that shows it and says what anyone w
 | `page-too-wide` | a page that scrolls sideways |
 | `text-cut` `text-overlap` `text-covered` | text that does not fit, or shares its place |
 | `low-contrast` | text hard to read (WCAG 2.2) |
+| `text-small` `line-long` `lines-tight` `text-capitals` | text tiring to read: too small, in lines too long or too close, a paragraph all in capitals |
+| `field-small` | a field that makes a phone draw nearer, and stay there |
 | `button-padding` `icon-off-centre` `target-small` | buttons without room, icons off their centre, controls too small to hit |
 
 ## Quick start
@@ -49,6 +51,8 @@ It works in WebKit and in Chromium. The two draw letters a few pixels apart, and
 The script runs where the page does, and a page can answer in its place. Measures are data: their size and number are bounded, every number and index is checked, and a page that lies changes nothing but its own report. Words and tags of the page are cleaned, cut and put between quotes, apart from what to do, which always comes from the rules.
 
 What was not looked at is said: elements past the first 5000, places there was no time for, findings past the first 40, text on a picture or a shade where it may be read or not. On a shade, a pattern, a glass or a photo, text is judged between the darkest and the palest there may be behind it, and is wrong when it cannot be read on either. What is left to be looked at is in `Report.Look`: the words, the line, the box in the page and the picture under them, for a screenshot of that place alone.
+
+A text whose words, or letters, are each in an element of their own is judged as one, unless they are the items of a flex box or a grid: how long or close its lines are is not known then.
 
 ## Tests
 

@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"unicode"
 )
 
@@ -51,6 +52,9 @@ type Finding struct {
 	Count int    // how many elements are so
 
 	TagCut bool // Tag is not all of it
+
+	tag []byte // as it is, nil when not found
+	at  int    // where
 }
 
 // Place is where a text is, for who has to look at it. Words, Tag and On are
@@ -98,13 +102,16 @@ func Check(measures []byte, o Options) (Report, error) {
 			r.Awaited++
 		}
 	}
-	j := &judge{page: p, report: &r, source: o.Source, places: map[int]Finding{}}
+	j := &judge{page: p, report: &r, source: o.Source, places: map[int]Finding{}, tags: sync.OnceValue(func() map[int][]byte { return tagsOf(o.Source) })}
 	for _, rule := range rules {
 		rule.check(j, rule)
 	}
 	slices.SortStableFunc(r.Findings, func(a, b Finding) int { return cmp.Compare(a.Level, b.Level) })
 	if past := len(r.Findings) - maxFindings; past > 0 {
 		r.Findings, r.More = r.Findings[:maxFindings], r.More+past
+	}
+	for i := range r.Findings { // of those told alone: each reads all the file
+		r.Findings[i].count(o.Source)
 	}
 	return r, nil
 }
@@ -114,7 +121,8 @@ type judge struct {
 	*page
 	report *Report
 	source []byte
-	places map[int]Finding // where elements are, by the byte they say
+	places map[int]Finding       // the tags of elements, by the byte they say
+	tags   func() map[int][]byte // those of source, read once
 }
 
 // hit is one element a rule speaks of, el -1 for the page.
@@ -161,18 +169,25 @@ func (f Finding) like(x Finding) bool {
 	return f.Rule == x.Rule && f.Tag == x.Tag && (f.Tag != "" || f.Words == x.Words && (f.Words != "" || f.What == x.What))
 }
 
+// locate finds the tag of an element in the file.
 func (j *judge) locate(f *Finding, e element) {
 	at, known := j.places[e.At]
 	if !known {
-		if tag := tagAt(j.source, e.At, e.Tag); tag != nil {
-			at.Line = 1 + bytes.Count(j.source[:e.At], []byte("\n"))
-			at.Same = bytes.Count(j.source, tag)
+		if tag := j.tags()[e.At]; isCalled(tag, e.Tag) {
+			at.tag, at.at = tag, e.At
 			at.Tag = clean(string(tag), maxTag)
 			at.TagCut = at.Tag != string(tag)
 		}
 		j.places[e.At] = at
 	}
-	f.Line, f.Same, f.Tag, f.TagCut = at.Line, at.Same, at.Tag, at.TagCut
+	f.tag, f.at, f.Tag, f.TagCut = at.tag, at.at, at.Tag, at.TagCut
+}
+
+// count tells the line of a tag, and how many there are.
+func (f *Finding) count(source []byte) {
+	if f.tag != nil {
+		f.Line, f.Same = 1+bytes.Count(source[:f.at], []byte("\n")), bytes.Count(source, f.tag)
+	}
 }
 
 // clean is what a page says as it may be told: on one line, of most letters
@@ -193,7 +208,7 @@ func clean(s string, most int) string {
 	return s
 }
 
-var noQuotes = strings.NewReplacer(`"`, "'", "“", "'", "”", "'", "„", "'", "‟", "'", "＂", "'")
+var noQuotes = strings.NewReplacer(`"`, "'", "“", "'", "”", "'", "„", "'", "‟", "'", "＂", "'", "❝", "'", "❞", "'", "❠", "'", "″", "'", "‶", "'", "〝", "'", "〞", "'", "〟", "'")
 
 func quoted(s string) string { return `"` + noQuotes.Replace(s) + `"` }
 
@@ -202,24 +217,27 @@ func quoted(s string) string { return `"` + noQuotes.Replace(s) + `"` }
 func (f Finding) String() string {
 	var b strings.Builder
 	if f.Words != "" {
-		b.WriteString(quoted(f.Words) + " ")
+		b.WriteString(quoted(f.Words))
+		b.WriteByte(' ')
 	}
 	if f.Other != "" {
-		b.WriteString("and " + quoted(f.Other) + " ")
+		b.WriteString("and ")
+		b.WriteString(quoted(f.Other))
+		b.WriteByte(' ')
 	}
 	b.WriteString(f.What)
 	if f.Line > 0 {
-		b.WriteString(fmt.Sprintf(" (line %d, `%s`", f.Line, strings.ReplaceAll(f.Tag, "`", "'")))
+		fmt.Fprintf(&b, " (line %d, `%s`", f.Line, strings.ReplaceAll(f.Tag, "`", "'"))
 		if f.TagCut {
 			b.WriteString(", not all of the tag")
 		}
 		if f.Same > 1 {
-			b.WriteString(fmt.Sprintf(", %d times in the file", f.Same))
+			fmt.Fprintf(&b, ", %d times in the file", f.Same)
 		}
 		b.WriteString(")")
 	}
 	if f.Count > 1 {
-		b.WriteString(fmt.Sprintf(", and %d more like it", f.Count-1))
+		fmt.Fprintf(&b, ", and %d more like it", f.Count-1)
 	}
 	return b.String() + ". Fix: " + f.Fix
 }
@@ -238,7 +256,7 @@ func (r Report) String() string {
 		what string
 	}{
 		{r.More, "more findings: correct these first"},
-		{r.Left, "elements were not looked at: the page is too large"},
+		{r.Left, "elements were not looked at: they are too many, or cannot be measured"},
 		{r.Unseen, "places were not looked at: there was no time"},
 		{r.Awaited, "pictures had not come yet: they were not measured"},
 		{r.Unread, "texts are on a picture or a shade: look at them to know if they can be read"},

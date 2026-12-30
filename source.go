@@ -7,7 +7,9 @@ package webdesign
 
 import (
 	"bytes"
+	"iter"
 	"strconv"
+	"strings"
 
 	"golang.org/x/net/html"
 )
@@ -26,29 +28,49 @@ func Mark(page []byte) []byte {
 		return page
 	}
 	out := make([]byte, 0, len(page)+len(page)/4)
-	z := html.NewTokenizer(bytes.NewReader(page))
-	done := 0 // how much of page is in out
-	text := 0 // where a CDATA ends: the tokenizer knows of none
-	for at, marks := 0, 0; marks < maxMarks; {
-		kind := z.Next()
-		if kind == html.ErrorToken {
+	done, marks := 0, 0 // how much of page is in out
+	for at, tag := range tags(page) {
+		after := at + nameEnd(tag)
+		out = append(out, page[done:after]...)
+		out = append(strconv.AppendInt(append(out, markName...), int64(at), 10), '"')
+		if done, marks = after, marks+1; marks == maxMarks {
 			break
 		}
-		raw := z.Raw()
-		size := len(raw)
-		if kind == html.CommentToken && bytes.HasPrefix(raw, []byte("<![CDATA[")) {
-			text = max(text, at+cdataEnd(page[at:]))
-		}
-		if at >= text && (kind == html.StartTagToken || kind == html.SelfClosingTagToken) {
-			after := at + nameEnd(raw)
-			out = append(out, page[done:after]...)
-			out = append(strconv.AppendInt(append(out, markName...), int64(at), 10), '"')
-			done = after
-			marks++
-		}
-		at += size
 	}
 	return append(out, page[done:]...)
+}
+
+// tags gives the tags of a page that open something, and where each begins.
+func tags(page []byte) iter.Seq2[int, []byte] {
+	return func(yield func(int, []byte) bool) {
+		z := html.NewTokenizer(bytes.NewReader(page))
+		text := 0    // where a CDATA ends: the tokenizer knows of none
+		open := true // whether one may still be closed further on
+		for at := 0; ; {
+			kind := z.Next()
+			if kind == html.ErrorToken {
+				return
+			}
+			raw := page[at : at+len(z.Raw())]
+			if at >= text && open && isCDATA(kind, raw) {
+				size := cdataEnd(page[at:])
+				text, open = at+size, size > 0
+			}
+			if at >= text && opens(kind) && !yield(at, raw) {
+				return
+			}
+			at += len(raw)
+		}
+	}
+}
+
+func opens(kind html.TokenType) bool {
+	return kind == html.StartTagToken || kind == html.SelfClosingTagToken
+}
+
+// isCDATA is for what the tokenizer takes for a comment.
+func isCDATA(kind html.TokenType, raw []byte) bool {
+	return kind == html.CommentToken && bytes.HasPrefix(raw, []byte("<![CDATA["))
 }
 
 // cdataEnd is where a CDATA ends, 0 when nothing closes it: it is a comment
@@ -64,20 +86,18 @@ func nameEnd(tag []byte) int {
 	return len(tag)
 }
 
-// tagAt is the tag that begins at a byte of src, when it is one called name:
-// where it is comes from the page, and is only looked up.
-func tagAt(src []byte, at int, name string) []byte {
-	if at < 0 || at >= len(src) || src[at] != '<' {
-		return nil
+// tagsOf are the tags Mark marks, by the byte each begins at.
+func tagsOf(page []byte) map[int][]byte {
+	all := map[int][]byte{}
+	for at, tag := range tags(page) {
+		if all[at] = tag; len(all) == maxMarks {
+			break
+		}
 	}
-	z := html.NewTokenizer(bytes.NewReader(src[at:]))
-	z.SetMaxBuf(1 << 16)
-	if kind := z.Next(); kind != html.StartTagToken && kind != html.SelfClosingTagToken {
-		return nil
-	}
-	raw := len(z.Raw())
-	if found, _ := z.TagName(); string(found) != name {
-		return nil
-	}
-	return src[at : at+raw]
+	return all
+}
+
+// isCalled says whether a tag is of a name.
+func isCalled(tag []byte, name string) bool {
+	return len(tag) > 1 && strings.EqualFold(string(tag[1:nameEnd(tag)]), name)
 }
