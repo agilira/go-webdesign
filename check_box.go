@@ -6,6 +6,7 @@
 package webdesign
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -16,24 +17,29 @@ const (
 	plainPicture = 16 // px: up to it, it is a colour or a texture
 )
 
-// imageWrong says what is wrong with a picture, if so.
-type imageWrong func(picture, element) string
+// imageWrong says what is wrong with a picture, if so, and what to do when
+// it is put behind by a style, "" for the same.
+type imageWrong func(picture, element) (what, behind string)
 
 func images(wrong imageWrong) func(*judge, rule) {
 	return func(j *judge, r rule) {
 		for _, p := range j.Pictures {
-			if what := wrong(p, j.Els[p.El]); what != "" {
-				j.found(r, hit{el: p.El, words: j.Els[p.El].Words, what: what})
+			what, fix := wrong(p, j.Els[p.El])
+			if p.Ground == "" {
+				fix = ""
+			}
+			if what != "" {
+				j.found(r, hit{el: p.El, words: cmp.Or(p.Name, j.Els[p.El].Words), what: what, fix: fix})
 			}
 		}
 	}
 }
 
-func imageMissing(p picture, _ element) string {
+func imageMissing(p picture, _ element) (what, behind string) {
 	if p.State != 1 {
-		return ""
+		return "", ""
 	}
-	return "is a picture that does not show: its file is not there, or is not a picture"
+	return "is a picture that does not show: its file is not there, or is not a picture", ""
 }
 
 // shape is how much wider the box of a picture is than the picture, 1 when
@@ -45,25 +51,25 @@ func shape(p picture) float64 {
 	return (p.BoxW / p.BoxH) / (p.Width / p.Height)
 }
 
-func imageDistorted(p picture, e element) string {
+func imageDistorted(p picture, _ element) (what, behind string) {
 	by := shape(p)
 	off := 0.03 + 1.5/min(p.BoxW, p.BoxH) // sizes are rounded
-	if e.look.Fit != "fill" || by == 0 || (by > 1-off && by < 1+off) {
-		return ""
+	if p.fit != "fill" || by == 0 || (by > 1-off && by < 1+off) {
+		return "", ""
 	}
-	return fmt.Sprintf("is stretched: the picture is %.0f x %.0f, its box %.0f x %.0f", p.Width, p.Height, p.BoxW, p.BoxH)
+	return fmt.Sprintf("is stretched: the picture is %.0f x %.0f, its box %.0f x %.0f", p.Width, p.Height, p.BoxW, p.BoxH), unstretched
 }
 
-func imageCropped(p picture, e element) string {
+func imageCropped(p picture, e element) (what, behind string) {
 	by := shape(p)
-	if e.look.Fit != "cover" || e.behind || by == 0 {
-		return ""
+	if p.fit != "cover" || e.behind || e.look.Clipped || by == 0 { // or cut on purpose
+		return "", ""
 	}
 	seen := min(by, 1/by)
 	if seen >= 0.45 {
-		return ""
+		return "", ""
 	}
-	return fmt.Sprintf("shows only %.0f%% of the picture: it is %.0f x %.0f, its box %.0f x %.0f", seen*100, p.Width, p.Height, p.BoxW, p.BoxH)
+	return fmt.Sprintf("shows only %.0f%% of the picture: it is %.0f x %.0f, its box %.0f x %.0f", seen*100, p.Width, p.Height, p.BoxW, p.BoxH), reshaped
 }
 
 // within says whether el is in another, or is it.

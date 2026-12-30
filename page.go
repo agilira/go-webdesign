@@ -39,8 +39,11 @@ type box [4]float64 // left, top, width, height, in the page
 
 func (b box) right() float64  { return b[0] + b[2] }
 func (b box) bottom() float64 { return b[1] + b[3] }
-func (b box) midX() float64   { return b[0] + b[2]/2 }
-func (b box) midY() float64   { return b[1] + b[3]/2 }
+func (b box) has(x, y float64) bool {
+	return x >= b[0] && x <= b.right() && y >= b[1] && y <= b.bottom()
+}
+func (b box) midX() float64 { return b[0] + b[2]/2 }
+func (b box) midY() float64 { return b[1] + b[3]/2 }
 
 type look struct {
 	Ink     []float64 `json:"c"`
@@ -55,8 +58,12 @@ type look struct {
 	Fit     string    `json:"j"`
 	Border  []float64 `json:"n"`
 	Image   bool      `json:"i"`
+	Shades  shades    `json:"q"` // its shades, in front first, each by the colours it goes through; nil when not told
+	Photo   bool      `json:"u"` // a picture is under them
 	Part    bool      `json:"z"` // Image is not on all of it
+	Glass   bool      `json:"v"` // what is behind it is seen through, not as it is
 	Mixed   bool      `json:"m"`
+	Frames  int       `json:"r"` // 1 when what is absolute in it is laid in it, 2 when also cut
 	OwnInk  bool      `json:"h"`
 	Dots    bool      `json:"e"`
 	Clipped bool      `json:"k"`
@@ -64,23 +71,23 @@ type look struct {
 }
 
 type element struct {
-	Tag      string          `json:"t"`
-	Parent   int             `json:"p"`
-	At       int             `json:"r"`
-	RawBox   []float64       `json:"b"`
-	Style    int             `json:"s"`
-	Control  bool            `json:"k"`
-	Sentence bool            `json:"i"`
-	Off      bool            `json:"x"`
-	Moving   bool            `json:"a"`
-	Extras   list[[]float64] `json:"g"` // where its ::before and ::after are, and whether they paint
-	Ornament bool            `json:"o"`
-	Words    string          `json:"w"`
+	Tag      string      `json:"t"`
+	Parent   int         `json:"p"`
+	At       int         `json:"r"`
+	RawBox   []float64   `json:"b"`
+	Style    int         `json:"s"`
+	Control  bool        `json:"k"`
+	Sentence bool        `json:"i"`
+	Off      bool        `json:"x"`
+	Moving   bool        `json:"a"`
+	Extras   list[extra] `json:"g"` // its ::before and ::after
+	Ornament bool        `json:"o"`
+	Words    string      `json:"w"`
 
 	box    box
 	look   *look
-	extras []box
-	paints []box   // those that hide what is under them
+	mixed  bool    // Mixed, or in what is
+	kids   []int   // those right in it
 	faded  float64 // its opacity, and that of all it is in
 	last   int     // of those in it, once they are in order
 	order  int
@@ -88,6 +95,35 @@ type element struct {
 	moving bool  // or is in what moves
 	base   *look // the first ground around it, nil for none
 	behind bool  // a text is over it
+}
+
+// extra is a ::before or an ::after laid out by itself.
+type extra struct {
+	RawBox []float64 `json:"b"`
+	Paints int       `json:"p"` // 1 when it hides what is under it
+	Tint   int       `json:"q"` // its colours, in Tints, -1 when not told
+
+	box    box
+	shades shades
+}
+
+// shades are the colours of what lies one over the other, in front first:
+// of each those it goes through.
+type shades [][][]float64
+
+func (s shades) valid() bool {
+	for _, one := range s {
+		if len(one) == 0 || len(one) > 10 || slices.ContainsFunc(one, func(c []float64) bool { return !isColour(c) }) {
+			return false
+		}
+	}
+	return len(s) <= 6
+}
+
+// tones are the darker and the lighter colour of the picture under a text.
+type tones struct {
+	El      int         `json:"e"`
+	Colours [][]float64 `json:"q"`
 }
 
 type text struct {
@@ -98,6 +134,7 @@ type text struct {
 	Field   bool            `json:"f"`
 	RawBox  list[[]float64] `json:"b"`
 	Under   list[[]int]     `json:"u"` // what is at its middle, and near its ends, the first in front
+	Tones   *tones          `json:"o"`
 
 	boxes []box
 }
@@ -114,8 +151,12 @@ type picture struct {
 	Height float64 `json:"h"`
 	BoxW   float64 `json:"bw"`
 	BoxH   float64 `json:"bh"`
+	Ground string  `json:"g"` // for one put behind by a style, how it fills its box
+	Name   string  `json:"n"`
 	State  int     `json:"q"` // 0 there, 1 missing, 2 on its way
 	Vector bool    `json:"v"`
+
+	fit string
 }
 
 type icon struct {
@@ -130,7 +171,9 @@ type page struct {
 	Height   float64       `json:"h"`
 	Wide     float64       `json:"wide"`
 	Side     bool          `json:"side"`
-	Dark     bool          `json:"dark"` // what is under all of it is not white
+	Tints    []shades      `json:"tints"` // of the ::before and ::after
+	Leftward bool          `json:"rtl"`   // read from the right, it widens to the left
+	Dark     bool          `json:"dark"`  // what is under all of it is not white
 	Left     int           `json:"left"`
 	Unseen   int           `json:"unseen"`
 	All      int           `json:"all"`
@@ -250,9 +293,17 @@ func (p *page) checkStyles() error {
 		if s.Border == nil {
 			s.Border = make([]float64, 4)
 		}
-		if !isColour(s.Ink) || !isColour(s.Ground) || len(s.Border) != 4 || !fits(0, 1, s.Opacity) || !fits(0, maxNumber, s.Font, s.Weight) || !fits(0, maxNumber, s.Border...) {
+		colours := isColour(s.Ink) && isColour(s.Ground) && s.Shades.valid()
+		if !colours || len(s.Border) != 4 || !fits(0, 1, s.Opacity) || !fits(0, maxNumber, append(s.Border, s.Font, s.Weight)...) {
 			return invalid("style", i)
 		}
+	}
+	return p.checkTints()
+}
+
+func (p *page) checkTints() error {
+	if i := slices.IndexFunc(p.Tints, func(s shades) bool { return !s.valid() }); i >= 0 {
+		return invalid("tint", i)
 	}
 	return nil
 }
@@ -262,16 +313,23 @@ func (p *page) checkStyles() error {
 func (p *page) checkEls() error {
 	for i := range p.Els {
 		e := &p.Els[i]
-		var ok bool
-		e.box, ok = toBox(e.RawBox)
-		if !ok || !e.checkExtras() || e.Parent < -1 || e.Parent >= i || e.Style < 0 || e.Style >= len(p.Styles) || e.Tag == "" {
+		if e.Parent < -1 || e.Parent >= i || e.Style < 0 || e.Style >= len(p.Styles) || !e.place(p.Tints) {
 			return invalid("element", i)
 		}
 		e.look = &p.Styles[e.Style]
 		e.inherit(p.Els[:i])
+		if e.Parent >= 0 {
+			p.Els[e.Parent].kids = append(p.Els[e.Parent].kids, i)
+		}
 	}
 	p.number()
 	return nil
+}
+
+// place is false for an element that cannot be.
+func (e *element) place(tints []shades) (ok bool) {
+	e.box, ok = toBox(e.RawBox)
+	return ok && e.Tag != "" && e.checkExtras(tints)
 }
 
 // inherit is what comes to an element from what it is in, there already.
@@ -285,6 +343,7 @@ func (e *element) inherit(before []element) {
 		}
 	}
 	e.faded = e.look.Opacity * in.faded
+	e.mixed = e.look.Mixed || in.mixed
 	e.moving = e.Moving || in.moving
 	e.floats = e.look.Place == "fixed" || e.look.Place == "sticky" || e.Moving || in.floats
 }
@@ -306,27 +365,30 @@ func (p *page) number() {
 	}
 }
 
-func (e *element) checkExtras() bool {
-	for _, raw := range e.Extras {
-		if len(raw) != 5 {
+func (e *element) checkExtras(tints []shades) bool {
+	if len(e.Extras) > 2 {
+		return false
+	}
+	for i := range e.Extras {
+		x, ok := &e.Extras[i], false
+		if x.box, ok = toBox(x.RawBox); !ok || x.Tint < -1 || x.Tint >= len(tints) {
 			return false
 		}
-		b, ok := toBox(raw[:4])
-		if !ok {
-			return false
-		}
-		e.extras = append(e.extras, b)
-		if raw[4] != 0 {
-			e.paints = append(e.paints, b)
+		if x.Tint >= 0 {
+			x.shades = tints[x.Tint]
 		}
 	}
 	return true
 }
 
+func (t *tones) valid(p *page) bool {
+	return t == nil || p.has(t.El) && len(t.Colours) == 2 && isColour(t.Colours[0]) && isColour(t.Colours[1])
+}
+
 func (p *page) checkText(t *text) bool {
 	var ok bool
 	t.boxes, ok = toBoxes(t.RawBox)
-	if !ok || !p.has(t.El) || len(t.boxes) == 0 || len(t.Under) > 3 {
+	if !ok || !p.has(t.El) || len(t.boxes) == 0 || len(t.Under) > 3 || !t.Tones.valid(p) {
 		return false
 	}
 	return !slices.ContainsFunc(t.Under, func(under []int) bool { return !p.checkUnder(under, t.El) })
@@ -360,7 +422,13 @@ func (p *page) checkTexts() error {
 }
 
 func (p *page) checkPictures() error {
-	for i, x := range p.Pictures {
+	for i := range p.Pictures {
+		x := &p.Pictures[i]
+		if x.Ground == "" && p.has(x.El) {
+			x.fit = p.Els[x.El].look.Fit
+		} else {
+			x.fit = x.Ground
+		}
 		if !p.has(x.El) || !fits(-maxNumber, maxNumber, x.Width, x.Height, x.BoxW, x.BoxH) {
 			return invalid("picture", i)
 		}

@@ -52,6 +52,8 @@ func TestMeasuresRefused(t *testing.T) {
 		"a tag that is none":      {`"t":"p"`, `"t":""`},
 		"a pair of none":          {`"texts"`, `"pairs":[{"a":0,"b":4,"u":[]}],"texts"`},
 		"a picture of none":       {`"texts"`, `"pictures":[{"e":9}],"texts"`},
+		"three extras":            {`"s":1}`, `"s":1,"g":[{"b":[0,0,1,1],"q":-1},{"b":[0,0,1,1],"q":-1},{"b":[0,0,1,1],"q":-1}]}`},
+		"an extra of no tint":     {`"s":1}`, `"s":1,"g":[{"b":[0,0,1,1],"q":3}]}`},
 		"an icon of none":         {`"texts"`, `"icons":[{"e":1,"h":-4,"d":[0,0,0,0],"m":[0,0]}],"texts"`},
 		"an icon half drawn":      {`"texts"`, `"icons":[{"e":1,"h":0,"d":[0],"m":[]}],"texts"`},
 	} {
@@ -207,6 +209,8 @@ func FuzzMark(f *testing.F) {
 }
 
 func FuzzCheck(f *testing.F) {
+	f.Add(strings.NewReplacer(`"c":[200,200,200,1]`, `"i":true,"u":true,"v":true,"r":1,"q":[[[0,0,0,0.5],[9,9,9,0]]],"c":[200,200,200,1]`, `"s":1}`, `"s":1,"g":[{"b":[0,0,99,99],"p":1,"q":0}]}`,
+		`"u":[[1,0]]`, `"u":[[1,0]],"o":{"e":1,"q":[[1,1,1,1],[9,9,9,1]]}`, `"texts"`, `"tints":[[[[0,0,0,0.5]]]],"rtl":true,"side":true,"pictures":[{"e":1,"g":"cover","n":"a.jpg","w":9,"h":9,"bw":90,"bh":50}],"texts"`).Replace(faintPage(1, "x")), []byte("<p>x</p>"))
 	f.Add(faintPage(2, "ciao"), []byte("<p>a</p>"))
 	f.Add(strings.Replace(faintPage(2, "x"), `"texts"`, `"pairs":[{"a":0,"b":1,"u":[1,2]}],"pictures":[{"e":1,"w":9,"h":9,"bw":90,"bh":50}],"icons":[{"e":1,"h":0,"d":[1,2,3,4],"m":[1,1]}],"side":true,"all":900,"hidden":800,"texts"`, 1), []byte("<p"))
 	f.Fuzz(func(t *testing.T, page string, src []byte) {
@@ -275,6 +279,58 @@ func TestHostileMeasuresTakeNoTime(t *testing.T) {
 	}
 }
 
+// Boxes that cut the letters, one in the other, each in a row that goes on:
+// all are walked for every text.
+func TestRowsInRowsTakeNoTime(t *testing.T) {
+	const deep = 2400
+	look := func(display, flow string) string {
+		return fmt.Sprintf(`{"c":[0,0,0,1],"b":[255,255,255,1],"o":1,"f":16,"d":%q,"p":"static","x":%q,"y":%q}`, display, flow, flow)
+	}
+	els := []string{`{"t":"body","p":-1,"r":-1,"b":[0,0,1280,900],"s":0}`}
+	for i := range deep {
+		els = append(els, fmt.Sprintf(`{"t":"div","p":%d,"r":-1,"b":[0,0,100,20],"s":1}`, i))
+	}
+	els = append(els, fmt.Sprintf(`{"t":"p","p":%d,"r":-1,"b":[0,0,300,40],"s":0}`, deep))
+	for len(els) < 4999 {
+		els = append(els, `{"t":"i","p":0,"r":-1,"b":[0,0,5,5],"s":0}`)
+	}
+	els = append(els, fmt.Sprintf(`{"t":"p","p":%d,"r":-1,"b":[400,0,300,40],"s":0}`, deep))
+	text := fmt.Sprintf(`{"e":%d,"w":"ciao","n":10,"l":true,"b":[[50,2,200,16]],"u":[[%d]]}`, deep+1, deep+1)
+	page := `{"w":1280,"h":900,"wide":1280,"styles":[` + look("block", "visible") + `,` + look("flex", "hidden") + `],"els":[` + strings.Join(els, ",") + `],"texts":[` + strings.Repeat(text+",", 1499) + text + `]}`
+	began := time.Now()
+	if _, err := Check([]byte(page), Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(began); took > 10*time.Second {
+		t.Errorf("%v", took)
+	}
+}
+
+// What cannot be told is said with its place, and the picture it is on.
+func TestWhatToLookAt(t *testing.T) {
+	src := `<p>ciao</p>`
+	page := strings.Replace(faintPage(1, "ciao"), `{"c":[200,200,200,1]`, `{"i":true,"u":true,"q":[],"c":[200,200,200,1]`, 1)
+	page = strings.Replace(page, `"texts"`, `"pictures":[{"e":1,"n":"sala\".jpg","g":"cover"}],"texts"`, 1)
+	r, err := Check([]byte(page), Options{Source: []byte(src)})
+	if err != nil || r.Unread != 1 || len(r.Look) != 1 {
+		t.Fatalf("%+v, %v", r, err)
+	}
+	if want := `"ciao" at x 0, y 0, 90 x 20 px (line 1), on the picture "sala'.jpg"`; !strings.Contains(r.String(), want) || r.Look[0].Box != [4]float64{0, 0, 90, 20} {
+		t.Errorf("%s\nwant %s", r, want)
+	}
+	if many, _ := Check([]byte(strings.ReplaceAll(faintPage(30, "ciao"), `"o":1,"f":16}]`, `"o":1,"f":16,"m":true}]`)), Options{}); many.Unread != 30 || len(many.Look) != maxLook {
+		t.Errorf("%d, %d told", many.Unread, len(many.Look))
+	}
+}
+
+// Two that say nothing, in no file, are told apart by what is wrong.
+func TestAlikeOnlyWhenTheSame(t *testing.T) {
+	a, b := Finding{Rule: "x", What: "is 20 px"}, Finding{Rule: "x", What: "is 30 px"}
+	if a.like(b) || !a.like(a) {
+		t.Error("not told apart")
+	}
+}
+
 func TestOddTagIsStillLocated(t *testing.T) {
 	page := strings.Replace(faintPage(1, "ciao"), `"t":"p"`, `"t":"p\"class=\"x\""`, 1)
 	r, err := Check([]byte(page), Options{Source: []byte(`<p"class="x">ciao</p>`)})
@@ -311,6 +367,13 @@ func TestPageCannotCloseTheQuotes(t *testing.T) {
 	}
 	if s := r.String(); strings.ContainsAny(s, "“”\u3164\u2800\U000E0101") {
 		t.Errorf("%q", s)
+	}
+}
+
+// A CDATA that nothing closes is a comment, and what follows are tags.
+func TestMarkAfterOpenCDATA(t *testing.T) {
+	if got := string(Mark([]byte(`<p>a</p><![CDATA[ x > <b>c</b>`))); !strings.Contains(got, `<b`+markName) {
+		t.Errorf("%q", got)
 	}
 }
 

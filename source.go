@@ -37,7 +37,7 @@ func Mark(page []byte) []byte {
 		raw := z.Raw()
 		size := len(raw)
 		if kind == html.CommentToken && bytes.HasPrefix(raw, []byte("<![CDATA[")) {
-			text = max(text, at+bytes.Index(page[at:], []byte("]]>")))
+			text = max(text, at+cdataEnd(page[at:]))
 		}
 		if at >= text && (kind == html.StartTagToken || kind == html.SelfClosingTagToken) {
 			after := at + nameEnd(raw)
@@ -50,6 +50,10 @@ func Mark(page []byte) []byte {
 	}
 	return append(out, page[done:]...)
 }
+
+// cdataEnd is where a CDATA ends, 0 when nothing closes it: it is a comment
+// then, up to its first >, and what follows are tags.
+func cdataEnd(page []byte) int { return max(0, bytes.Index(page, []byte("]]>"))) }
 
 // nameEnd is where the name of a tag ends, not by TagName, whose name may be
 // longer than what is written.

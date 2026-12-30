@@ -39,6 +39,12 @@ var rules = []rule{
 	{"target-small", Flaw, "display: inline-block; min-width: 24px; min-height: 24px, or set it further from the next.", (*judge).targetSmall},
 }
 
+// what to do for a picture put behind by a style
+const (
+	unstretched = "set background-size: cover."
+	reshaped    = "make its box nearer to the picture's shape, only if what matters in it is not seen."
+)
+
 // what makes a text easier to read
 const (
 	darker  = "make the text darker."
@@ -81,40 +87,50 @@ func (j *judge) pageTooWide(r rule) {
 
 func (j *judge) wide() (el int, by string) {
 	out := func(b box) bool { return b.right() > j.Width+1 }
-	left := func(b box) bool { return b[0] < -1 } // where one reads the other way
-	for _, past := range []func(box) bool{out, left} {
-		if el := j.first(past); el >= 0 {
-			return el, ": this goes past its side"
-		}
+	if j.Leftward {
+		out = func(b box) bool { return b[0] < -1 }
 	}
-	free := func(el int, boxes []box) bool { return slices.ContainsFunc(boxes, out) && !j.holdsWide(el) }
+	if el := j.first(out); el >= 0 {
+		return el, ": this goes past its side"
+	}
 	for i, e := range j.Els {
-		if free(i, e.extras) {
+		if slices.ContainsFunc(e.Extras, func(x extra) bool { return out(x.box) }) && !j.holdsWide(i, true) {
 			return i, ": the ::before or ::after of this goes past its side"
 		}
 	}
 	for _, t := range j.Texts {
-		if free(t.El, t.boxes) {
+		if slices.ContainsFunc(t.boxes, out) && !j.holdsWide(t.El, false) {
 			return t.El, ": the words of this go past its side"
 		}
 	}
 	return -1, ""
 }
 
-// first is the first element that is out, when what holds it is not.
+// first is the first element that is out and that nothing holds: what it is
+// in, when out too, comes before.
 func (j *judge) first(out func(box) bool) int {
 	return slices.IndexFunc(j.Els, func(e element) bool {
-		return e.Parent >= 0 && out(e.box) && !out(j.Els[e.Parent].box) && !j.holdsWide(e.Parent)
+		return e.Parent >= 0 && out(e.box) && e.look.Place != "fixed" && !j.holdsWide(e.Parent, e.look.Place == "absolute")
 	})
 }
 
 // holdsWide says whether what is in el, or in what el is in, does not widen
-// the page: it is cut there, or scrolls by itself.
-func (j *judge) holdsWide(el int) bool {
+// the page: it is cut there, or scrolls by itself. What is absolute is not
+// held by what is static.
+func (j *judge) holdsWide(el int, absolute bool) bool {
 	for ; el >= 0; el = j.Els[el].Parent {
-		if e := j.Els[el]; e.Tag != "body" && e.Tag != "html" && (e.look.FlowX != "visible" || e.look.Place == "fixed") {
+		e := j.Els[el]
+		if absolute && e.look.Place == "static" && e.look.Frames == 0 {
+			continue
+		}
+		if e.holds() {
 			return true
 		}
+		absolute = e.look.Place == "absolute"
 	}
 	return false
+}
+
+func (e element) holds() bool {
+	return e.Tag != "body" && e.Tag != "html" && (e.look.FlowX != "visible" || e.look.Frames == 2 || e.look.Place == "fixed")
 }

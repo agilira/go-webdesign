@@ -31,8 +31,19 @@ const (
 	arrow     = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`
 	play      = `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 4 L20 12 L6 20 Z" fill="currentColor"/></svg>`
 	round     = `display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:#234;color:#fff;border:0;padding:0;box-sizing:border-box`
+	photoURL  = `'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFoAAAA8CAAAAADDbvKZAAAAL0lEQVR42u3MQREAAAwCIIPZP5cp9tlBANIzUavVarVarVar1Wq1Wq1Wq9Xqb/UA4Inx3dGgzpAAAAAASUVORK5CYII='` // 90 x 60
 	paragraph = `Una pagina che si legge dall'inizio alla fine, con parole abbastanza lunghe da riempire qualche riga e da contare davvero quando si misura quanto testo resta nascosto a chi guarda la pagina ferma. `
 )
+
+// coloured draws the picture of a page in one colour.
+func coloured(c string) string {
+	return `<script>addEventListener("DOMContentLoaded",()=>{const c=document.createElement("canvas");c.width=400;c.height=200;const x=c.getContext("2d");x.fillStyle="` + c + `";x.fillRect(0,0,400,200);document.querySelector("img").src=c.toDataURL()})</script>`
+}
+
+// drawnURL is a drawing of one colour, to be put behind.
+func drawnURL(c string, w, h int) string {
+	return fmt.Sprintf(`'data:image/svg+xml,%%3Csvg xmlns=%%22http://www.w3.org/2000/svg%%22 width=%%22%d%%22 height=%%22%d%%22%%3E%%3Crect width=%%22100%%25%%22 height=%%22100%%25%%22 fill=%%22%%23%s%%22/%%3E%%3C/svg%%3E'`, w, h, c)
+}
 
 // pages are drawn at 1280, or at 390 when narrow; want are the rules that
 // speak, says what one of them has to say, and has one of the rules when the
@@ -42,6 +53,8 @@ type drawn struct {
 	narrow     bool
 	want       []string
 	says, has  string
+	unread     int  // texts whose ground is not known
+	sure       bool // and there is none
 }
 
 var pages = []drawn{
@@ -86,6 +99,8 @@ var pages = []drawn{
 
 	{name: "page too wide", narrow: true, body: `<p>Testo</p><div id=largo style="width:600px;height:20px;background:#eee"></div>`, want: []string{"page-too-wide"}, says: "600"},
 	{name: "page too wide for an ornament", narrow: true, body: `<style>aside{position:relative;height:80px}aside::after{content:"";position:absolute;right:-90px;top:0;width:100px;height:60px}</style><aside>Testo</aside>`, want: []string{"page-too-wide"}, says: "`<aside>`"},
+	{name: "page too wide for an ornament its box does not hold", narrow: true, body: `<style>aside{overflow:hidden;height:80px}aside::after{content:"";position:absolute;right:-90px;top:0;width:100px;height:60px}</style><aside>Testo</aside>`, want: []string{"page-too-wide"}, says: "the ::before or ::after of this"},
+	{name: "ornament its box cuts", narrow: true, body: `<style>aside{position:relative;overflow:hidden;height:80px}aside::after{content:"";position:absolute;right:-90px;top:0;width:100px;height:60px}</style><aside>Testo</aside>`},
 	{name: "wide part that scrolls by itself", narrow: true, body: `<div style="overflow-x:auto"><div style="width:600px;height:20px"></div></div>`},
 
 	{name: "text faint", body: `<p style="color:#bbb">Grigio chiaro</p>`, want: []string{"low-contrast"}, says: `"Grigio chiaro" is hard to read`},
@@ -119,7 +134,67 @@ var pages = []drawn{
 	{name: "tags badly written", body: `<div"class="x">ciao</div><p<b>ciao</b></p><a style="position:absolute;left:-99999999px">via</a><p style="color:#ccc">pallido</p>`, want: []string{"low-contrast"}},
 	{name: "transitions of everything", body: `<style>*{transition:all 1s;transition-behavior:allow-discrete}</style><p style="color:#ccc;pointer-events:none">pallido</p>`, want: []string{"low-contrast"}},
 	{name: "drawings without end", body: strings.Repeat(`<button aria-label=a style="width:40px;height:40px;padding:0"><svg width=20 height=20>`+strings.Repeat(`<path d="M0 0h1"/>`, 20)+`</svg></button>`, 200) + `<button aria-label=a><svg width=20 height=20><path d="` + strings.Repeat("M1 1L9 9", 50000) + `"/></svg></button>`},
+	{name: "a drawing that takes all the time", body: `<script>let n=0;const f=SVGGeometryElement.prototype.isPointInStroke;SVGGeometryElement.prototype.isPointInStroke=function(p){if(n++<600){let x=1;for(let i=0;i<3e6;i++)x=Math.sqrt(x+i);window.kept=x}return f.call(this,p)}</script><button aria-label=a style="` + round + `">` + plus + `</button><p style="color:#ccc">pallido</p>`, want: []string{"low-contrast"}},
 	{name: "a line of links without end", body: `<p>` + strings.Repeat(`e <a href="#">la</a> `, 4000) + `</p>`},
+
+	{name: "pale on a pale shade", body: `<div style="background:linear-gradient(#fff,#f1f5f9);padding:20px;color:#fff">Non si vede</div>`, want: []string{"low-contrast"}, says: "at most"},
+	{name: "white on a dark shade", body: `<div style="background:linear-gradient(90deg,#123,#345);padding:20px;color:#fff">Si vede</div>`, sure: true},
+	{name: "on a shade it is in the middle of", body: `<div style="background:linear-gradient(90deg,#000,#fff);padding:20px;color:#777">Qui si, li no</div>`, unread: 1},
+	{name: "pale under a pale veil", body: `<style>div{position:relative;background:#fff;padding:20px}div::before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.5)}</style><div style="color:#ddd">Velato</div>`, want: []string{"low-contrast"}},
+	{name: "white on a pale photo", body: `<div style="position:relative;height:200px">` + coloured("#eee") + `<img alt="Sala" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><h2 style="position:relative;color:#fff">Non si legge</h2></div>`, want: []string{"low-contrast"}},
+	{name: "white on a dark photo", body: `<div style="position:relative;height:200px">` + coloured("#123") + `<img alt="Sala" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><h2 style="position:relative;color:#fff">Si legge</h2></div>`, sure: true},
+	{name: "white on a pale photo under a veil", body: `<style>div{position:relative;height:200px}div::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.7)}h2{position:relative;z-index:1;color:#fff}</style><div>` + coloured("#eee") + `<img alt="Sala" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><h2>Si legge</h2></div>`, unread: 1},
+	{name: "white on a pale photo behind", body: `<div style="height:200px;background:url(` + drawnURL("eee", 400, 200) + `) center/cover"><h2 style="color:#fff">Non si legge</h2></div>`, want: []string{"low-contrast"}},
+	{name: "white on a pale photo behind a dark shade", body: `<div style="height:200px;background:linear-gradient(rgba(0,0,0,.8),rgba(0,0,0,.7)),url(` + drawnURL("eee", 400, 200) + `) center/cover"><h2 style="color:#fff">Si legge</h2></div>`, sure: true},
+	{name: "white on a dark photo behind, pale until it comes", body: `<div style="height:200px;background:#eee url(` + drawnURL("123", 400, 200) + `) center/cover"><h2 style="color:#fff">Si legge</h2></div>`, sure: true},
+	{name: "photo behind that is missing", body: `<div style="width:400px;height:200px;background:#eee url(nessuna.jpg) center/cover"></div>`, want: []string{"image-missing"}, says: `"nessuna.jpg"`},
+	{name: "photo behind stretched", body: `<div style="width:500px;height:150px;background:url(` + photoURL + `) 0 0/100% 100%"></div>`, want: []string{"image-distorted"}, says: "background-size"},
+	{name: "photo behind in a strip", body: `<div style="width:900px;height:120px;background:url(` + photoURL + `) center/cover"></div>`, want: []string{"image-cropped"}},
+	{name: "photo behind in its shape", body: `<div style="width:300px;height:200px;background:url(` + photoURL + `) center/cover"></div>`},
+
+	{name: "dark on a pale glass", body: `<header style="position:sticky;top:0;padding:20px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);color:#123">Si legge</header>`, sure: true},
+	{name: "white on a pale glass", body: `<header style="position:sticky;top:0;padding:20px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);color:#fff">Non si legge</header>`, want: []string{"low-contrast"}, says: "at most"},
+	{name: "on a glass nearly clear", body: `<header style="padding:20px;background:rgba(255,255,255,.1);backdrop-filter:blur(8px);color:#123">Chi lo sa</header>`, unread: 1},
+	{name: "dark on a faint pattern", body: `<div style="padding:20px;color:#123;background:linear-gradient(rgba(0,0,0,.04) 1px,transparent 1px) 0 0/100% 7px #fff">Si legge</div>`, sure: true},
+	{name: "dark on a pattern as dark", body: `<div style="padding:20px;color:#123;background:linear-gradient(#123,#123) 0 0/8px 8px no-repeat #fff">Dipende da dove</div>`, unread: 1},
+	{name: "dark on a shade and a colour under it", body: `<div style="padding:20px;color:#123;background:radial-gradient(rgba(255,255,0,.2),transparent),#fff">Si legge</div>`, sure: true},
+	{name: "white on a pale photo and a colour under it", body: `<div style="height:200px;background:url(` + drawnURL("eee", 400, 200) + `) center/cover,#123"><h2 style="color:#fff">Non si legge</h2></div>`, want: []string{"low-contrast"}},
+	{name: "page too wide, not for what is out on the left", narrow: true, body: `<a href="#" style="position:absolute;left:-9999px">Vai al contenuto</a><p style="width:200px;white-space:nowrap">Una riga di parole che non va mai a capo e che esce di molto dalla pagina</p>`, want: []string{"page-too-wide", "text-cut"}, says: "the words of this go past its side"},
+	{name: "page too wide on the left, where one reads that way", narrow: true, body: `<script>document.documentElement.dir="rtl"</script><p>Testo</p><div style="width:600px;height:20px;background:#eee"></div>`, want: []string{"page-too-wide"}, says: "goes past its side"},
+
+	{name: "drawing written in a style", body: `<style>.p{width:400px;height:200px;background-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><path d="M0 0h30v30H0z" fill="%23ddd"/></svg>')}</style><div class=p></div>`},
+	{name: "a word of its own in letters cut from a shade", body: `<h1 style="font-size:48px;background:linear-gradient(90deg,#0f172a,#334155);-webkit-background-clip:text;background-clip:text;color:transparent">Siti <span style="color:#0f172a">veloci</span></h1>`},
+	{name: "photo darkened by what holds it", body: `<div style="position:relative;height:200px"><div style="position:absolute;inset:0;filter:brightness(.4)">` + coloured("#eee") + `<img alt="Sala" style="width:100%;height:100%;object-fit:cover"></div><h2 style="position:relative;color:#fff">Si legge</h2></div>`, unread: 1},
+	{name: "photo behind a mask", body: `<div style="position:relative;height:200px;background:#123">` + coloured("#eee") + `<img alt="Sala" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent 60%,#000);mask-image:linear-gradient(90deg,transparent 60%,#000)"><h2 style="position:relative;color:#fff">Si legge</h2></div>`, unread: 1},
+	{name: "photo blended with a colour", body: `<div style="height:200px;background:#123 url(` + drawnURL("eee", 400, 200) + `) center/cover;background-blend-mode:multiply"><h2 style="color:#fff">Si legge</h2></div>`, unread: 1},
+	{name: "photo darkened by a shadow inside", body: `<div style="height:200px;background:url(` + drawnURL("eee", 400, 200) + `) center/cover;box-shadow:inset 0 0 0 2000px rgba(0,0,0,.6)"><h2 style="color:#fff">Si legge</h2></div>`},
+	{name: "pale on a card with a shadow", body: `<div style="filter:drop-shadow(0 4px 8px rgba(0,0,0,.2))"><p style="background:#fff;color:#ccc;box-shadow:inset 0 0 0 1px #000">Pallido</p></div>`, want: []string{"low-contrast"}},
+	{name: "veil in the same place of a grid", body: `<style>.h{display:grid;height:200px;background:url(` + drawnURL("eee", 400, 200) + `) center/cover}.h>*,.h::before{grid-area:1/1}.h::before{content:"";background:rgba(0,0,0,.6)}h2{z-index:1;color:#fff}</style><div class=h><h2>Si legge</h2></div>`},
+	{name: "shade of many colours", body: `<div style="background:linear-gradient(90deg,#fff,#fefefe 5%,#fdfdfd 6%,#fcfcfc 7%,#fbfbfb 8%,#fafafa 9%,#f9f9f9 10%,#f8f8f8 11%,#f7f7f7 12%,#1e293b 20%,#0f172a);padding:40px 0 40px 500px;color:#fff">Si legge</div>`, unread: 1},
+	{name: "photo that stays as one scrolls", body: `<div style="height:200px;background:url(` + drawnURL("368", 1600, 900) + `) center/cover fixed"></div><div style="height:200px;background:url(` + drawnURL("368", 1280, 720) + `) 0 0/100% 100% fixed"></div>`},
+	{name: "photo within the room of its box", body: `<div style="box-sizing:border-box;width:460px;height:360px;padding:100px 30px;background:url(` + drawnURL("368", 400, 160) + `) 0 0/100% 100% no-repeat content-box"></div>`},
+	{name: "shade blended, shade moved away", body: `<div style="background:linear-gradient(#000,#000),#fff;background-blend-mode:screen;color:#123;padding:20px">Si legge</div><div style="background:linear-gradient(#000,#000) 600px 0 no-repeat;color:#123;padding:20px;width:500px">Si legge</div>`, unread: 2},
+	{name: "colour put behind", body: `<style>body{background:#fff}</style><section style="position:relative;padding:40px;color:#fff"><div style="position:absolute;inset:0;background:#123;z-index:-1"></div><h2>Si legge</h2></section>`, sure: true},
+	{name: "pale colour put behind on a dark page", body: `<style>body{background:#123}</style><section style="position:relative;padding:40px;color:#fff"><div style="position:absolute;inset:0;background:#eee;z-index:-1"></div><h2>Non si legge</h2></section>`, want: []string{"low-contrast"}},
+	{name: "stretched among nothing", body: photo(400, 400) + `<img alt="Il negozio" style="width:400px;height:200px;background-image:none,none;background-size:cover,cover">`, want: []string{"image-distorted"}},
+	{name: "link with its sign before it", body: `<a href="#" style="display:inline-block;padding-left:24px;background:url(` + drawnURL("368", 16, 16) + `) 0 50% no-repeat;color:#123">Scarica il listino</a>`},
+	{name: "icon turned out of its place", body: `<button aria-label=a style="` + round + `;padding-left:12px"><svg viewBox="0 0 24 24" width="20" height="20" style="transform:rotate(180deg)"><path d="M4 4h16v16H4z" fill="currentColor"/></svg></button>`, want: []string{"icon-off-centre"}, says: "to the right"},
+	{name: "icon made larger", body: `<button aria-label=a style="` + round + `;transform:scale(1.1)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" style="transform:scale(1.2)"><path d="M9 6l6 6-6 6"/></svg></button>`},
+	{name: "icon of dashes out of its place", body: `<button aria-label=a style="` + round + `;padding-left:12px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" stroke-dasharray="4 2"/></svg></button>`, want: []string{"icon-off-centre"}},
+	{name: "photo missing before a box", body: `<style>.h{position:relative;height:300px}.h::before{content:"";position:absolute;inset:0;background:url(img/hero.jpg) center/cover}</style><div class=h></div>`, want: []string{"image-missing"}, says: `"hero.jpg"`},
+	{name: "photo missing before a box that is not shown", body: `<style>.h::before{content:"";position:absolute;inset:0;background:url(img/hero.jpg)}</style><div class=h hidden></div>`},
+	{name: "photo stretched by its measures", body: `<div style="width:600px;height:200px;background:url(` + photoURL + `) 0 0/600px 200px no-repeat"></div>`, want: []string{"image-distorted"}},
+	{name: "photo large in its shape", body: `<div style="width:200px;height:200px;background:url(` + photoURL + `) 0 0/300px 200px no-repeat"></div>`},
+	{name: "white on a pale picture laid again", body: `<div style="padding:40px;background:url(` + drawnURL("eee", 40, 40) + `) 0 0/40px 40px;color:#fff">Non si legge</div>`, want: []string{"low-contrast"}},
+	{name: "dark on a pale picture laid again", body: `<div style="padding:40px;background:url(` + drawnURL("eee", 40, 40) + `) 7px 3px/40px 40px;color:#123">Si legge</div>`, sure: true},
+	{name: "dark beside a dark photo laid once", body: `<div style="padding:40px 40px 40px 300px;background:#fff url(` + drawnURL("123", 200, 100) + `) 0 0/200px 100px no-repeat;color:#123">Si legge</div>`, sure: true},
+	{name: "photo cut to a shape beside its title", body: `<div style="position:relative;height:300px;background:#0b1020">` + coloured("#eee") + `<img alt="Sala" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;clip-path:polygon(60% 0,100% 0,100% 100%,50% 100%)"><h1 style="position:relative;color:#fff">Si legge</h1></div>`},
+	{name: "icon turned in its place", body: `<button aria-label=a style="` + round + `"><svg viewBox="0 0 24 24" width="20" height="20" style="transform:rotate(45deg)"><path d="M2 2h8v8H2z" fill="currentColor"/><path d="M14 14h8v8h-8z" fill="currentColor"/></svg></button>`},
+	{name: "icon of dashes without end", body: `<button aria-label=a style="` + round + `"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor"><path d="M0 12H200000" stroke-dasharray="1 1"/></svg></button><p style="color:#ccc">pallido</p>`, want: []string{"low-contrast"}},
+	{name: "wide table after what is cut in a box with a shadow", narrow: true, body: `<div style="overflow:hidden;filter:drop-shadow(0 0 1px #000);height:90px"><div id=blob style="position:absolute;left:300px;width:300px;height:80px"></div></div><div id=listino style="width:700px;height:20px"></div>`, want: []string{"page-too-wide"}, says: "id=listino"},
+	{name: "wide table after a panel out of the window", narrow: true, body: `<div style="position:fixed;left:100%;width:300px;height:90px"></div><div id=listino style="width:700px;height:20px"></div>`, want: []string{"page-too-wide"}, says: "id=listino"},
+	{name: "wide table after a box that paints within", narrow: true, body: `<div style="contain:paint;height:40px"><div style="width:900px;height:20px"></div></div><div id=listino style="width:700px;height:20px"></div>`, want: []string{"page-too-wide"}, says: "id=listino"},
+	{name: "text to be looked at", body: `<div style="background:linear-gradient(90deg,#000,#fff);padding:20px;color:#777">Qui si, li no</div>`, unread: 1, says: `"Qui si, li no" at x 28, y 28`},
 
 	{name: "names of its own", body: `<p style="color:#ccc">pallido</p><script>class Map{}class Set{}class Range{}let innerWidth=3,scrollY=9;JSON.stringify=()=>"{}";performance.now=()=>1e9</script>`, want: []string{"low-contrast"}},
 }
@@ -157,7 +232,7 @@ func book(t *testing.T, pages []drawn) string {
 	var b strings.Builder
 	b.WriteString(`<!doctype html><meta charset=utf-8><textarea id=all hidden></textarea><script>const got={};onmessage=e=>{got[e.data[0]]=e.data[1];if(Object.keys(got).length===` + fmt.Sprint(len(pages)) + `){const t=document.createElement("textarea");t.id="measured";t.textContent=JSON.stringify(got);document.body.replaceChildren(t)}}</script>`)
 	for i, p := range pages {
-		page := fmt.Sprintf(`<!doctype html><meta charset=utf-8><script>{const measure=%s,errors=[],roots=()=>{const o=[document];for(const r of o)for(const e of(r===document?Document:DocumentFragment).prototype.querySelectorAll.call(r,"*"))if(e.shadowRoot instanceof ShadowRoot)o.push(e.shadowRoot);return o};addEventListener("error",e=>{if(e.message)errors.push(e.message)});addEventListener("load",()=>setTimeout(()=>{let r;try{r=measure({roots:roots(),errors})}catch(e){r="failed: "+e+" "+e.stack}parent.postMessage([%d,r],"*")},150))}</script>`, Script(), i)
+		page := fmt.Sprintf(`<!doctype html><meta charset=utf-8><script>{const measure=%s,errors=[],roots=()=>{const o=[document];for(const r of o)for(const e of(r===document?Document:DocumentFragment).prototype.querySelectorAll.call(r,"*"))if(e.shadowRoot instanceof ShadowRoot)o.push(e.shadowRoot);return o};addEventListener("error",e=>{if(e.message)errors.push(e.message)});addEventListener("load",()=>setTimeout(async()=>{let r;try{await measure.ready(roots());r=measure({roots:roots(),errors})}catch(e){r="failed: "+e+" "+e.stack}parent.postMessage([%d,r],"*")},150))}</script>`, Script(), i)
 		w := 1280
 		if p.narrow {
 			w = 390
@@ -231,6 +306,9 @@ func TestEngines(t *testing.T) {
 		t.Skip("opens browsers")
 	}
 	pages := append(kept(t), pages...)
+	if only := os.Getenv("WEBDESIGN_PAGES"); only != "" { // to try a few while they are written
+		pages = slices.DeleteFunc(pages, func(p drawn) bool { return !regexp.MustCompile(only).MatchString(p.name) })
+	}
 	for _, engine := range []struct {
 		name string
 		open func(context.Context, *testing.T, string) string
@@ -265,9 +343,7 @@ func checkPage(t *testing.T, measures string, p drawn) {
 	if err != nil {
 		t.Fatalf("%v: %.300s", err, measures)
 	}
-	if r.Left > 0 && len(p.body) < 1<<16 {
-		t.Errorf("%d elements left out", r.Left)
-	}
+	p.checkLeft(t, r)
 	rules := rulesOf(t, r)
 	if p.has != "" && slices.Contains(rules, p.has) {
 		return
@@ -292,4 +368,15 @@ func rulesOf(t *testing.T, r Report) (rules []string) {
 	}
 	slices.Sort(rules)
 	return slices.Compact(rules)
+}
+
+// checkLeft is for what a report says it did not look at.
+func (p drawn) checkLeft(t *testing.T, r Report) {
+	t.Helper()
+	if p.unread != r.Unread && (p.unread > 0 || p.sure) {
+		t.Errorf("%d texts whose ground is not known, want %d", r.Unread, p.unread)
+	}
+	if r.Left > 0 && len(p.body) < 1<<16 {
+		t.Errorf("%d elements left out", r.Left)
+	}
 }

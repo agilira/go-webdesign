@@ -38,6 +38,8 @@ if err != nil {
 fmt.Println(report) // "" when there is nothing to say
 ```
 
+Pictures put behind by a style are measured too, once `await ready()`, which the function has, was called just before it: a page does not tell when they are there.
+
 Some parts show only while they are passed by. Call `passing()`, which the same function has, at each stop of the scroll, and they are not taken for hidden.
 
 It works in WebKit and in Chromium. The two draw letters a few pixels apart, and the rules allow for it.
@@ -46,7 +48,7 @@ It works in WebKit and in Chromium. The two draw letters a few pixels apart, and
 
 The script runs where the page does, and a page can answer in its place. Measures are data: their size and number are bounded, every number and index is checked, and a page that lies changes nothing but its own report. Words and tags of the page are cleaned, cut and put between quotes, apart from what to do, which always comes from the rules.
 
-What was not looked at is said: elements past the first 5000, places there was no time for, findings past the first 40, text on a picture or a shade.
+What was not looked at is said: elements past the first 5000, places there was no time for, findings past the first 40, text on a picture or a shade where it may be read or not. On a shade, a pattern, a glass or a photo, text is judged between the darkest and the palest there may be behind it, and is wrong when it cannot be read on either. What is left to be looked at is in `Report.Look`: the words, the line, the box in the page and the picture under them, for a screenshot of that place alone.
 
 ## Tests
 

@@ -115,18 +115,25 @@ func (p *page) edge(el int) float64 {
 // closes what it has.
 func (p *page) cutAround(t text, holds int, font float64) (why string, by int) {
 	placed := false // by itself: where it is may be meant
-	for el := holds; el >= 0 && !p.root(el) && !p.Els[el].slides(); el = p.Els[el].Parent {
+	tries := 8      // no page has more boxes that cut it, one in the other
+	for el := holds; el >= 0 && !p.closes(el) && tries > 0; el = p.Els[el].Parent {
 		e := p.Els[el]
-		if why := p.crosses(t, e, font); el != holds && p.counts(why, holds, el, placed) {
+		why := p.crosses(t, e, font)
+		if el != holds && p.counts(why, holds, el, placed) {
 			return why, el
 		}
+		if why == isCut {
+			tries--
+		}
+		placed = placed || e.look.Place == "absolute"
 		if e.rolls() {
 			break
 		}
-		placed = placed || e.look.Place == "absolute"
 	}
 	return "", -1
 }
+
+func (p *page) closes(el int) bool { return p.root(el) || p.Els[el].slides() }
 
 // counts says whether a text that crosses el was not meant to.
 func (p *page) counts(why string, holds, el int, placed bool) bool {
@@ -159,9 +166,9 @@ func (p *page) peeks(holds, el int) bool {
 		if e.box.right() <= side || !rows(p.Els[e.Parent].look.Display) {
 			continue
 		}
-		if slices.ContainsFunc(p.Els[e.Parent:], func(x element) bool {
-			alike := math.Abs(x.box[2]-e.box[2]) < 2 && x.box.right() <= e.box[0]+1
-			return x.Parent == e.Parent && (alike || x.box[0] >= side)
+		if slices.ContainsFunc(p.Els[e.Parent].kids, func(k int) bool {
+			x := p.Els[k].box
+			return math.Abs(x[2]-e.box[2]) < 2 && x.right() <= e.box[0]+1 || x[0] >= side
 		}) {
 			return true
 		}
@@ -179,7 +186,7 @@ func (e element) slides() bool {
 
 // on says whether something e paints by itself is at a point.
 func (e element) on(x, y float64) bool {
-	return slices.ContainsFunc(e.paints, func(b box) bool { return x >= b[0] && x <= b.right() && y >= b[1] && y <= b.bottom() })
+	return slices.ContainsFunc(e.Extras, func(o extra) bool { return o.Paints != 0 && o.box.has(x, y) })
 }
 
 func throughLetters(b box, e element, half float64) bool {
@@ -290,19 +297,75 @@ func (j *judge) lowContrast(r rule) {
 		if len(t.Under) == 0 || j.Els[t.El].Off || !j.inSight(t.El, t.Under[0]) || j.figure(t) || j.Els[t.El].fading() {
 			continue
 		}
-		ground, known := j.ground(t)
-		if !known {
-			j.report.Unread++
-			continue
-		}
-		e := j.Els[t.El]
-		ink := slices.Clone(e.look.Ink)
-		ink[3] *= e.faded
-		ratio, takes := contrast(over(ink, ground), ground), j.takes(t)
-		if ratio < takes-0.05 {
-			j.found(r, hit{el: t.El, words: t.Words, minor: ratio > takes*0.93, fix: easier(e, ground, takes), what: fmt.Sprintf("is hard to read on what is behind it: its contrast is %.1f, it takes %.1f", ratio, takes)})
+		if dark, pale, known := j.ground(t); known {
+			j.readable(r, t, dark, pale)
+		} else {
+			j.unread(t)
 		}
 	}
+}
+
+// readable is for a text on what is between two colours, or is one: it is
+// wrong when it cannot be read on either.
+func (j *judge) readable(r rule, t text, dark, pale []float64) {
+	e, takes, how := j.Els[t.El], j.takes(t), "is"
+	ink := slices.Clone(e.look.Ink)
+	ink[3] *= e.faded
+	most, ground := contrast(over(ink, dark), dark), dark
+	if x := contrast(over(ink, pale), pale); x > most {
+		most, ground = x, pale
+	}
+	if light(dark) != light(pale) {
+		how = "is at most"
+	}
+	if most < takes-0.05 {
+		j.found(r, hit{el: t.El, words: t.Words, minor: most > takes*0.93, fix: easier(e, ground, takes), what: fmt.Sprintf("is hard to read on what is behind it: its contrast %s %.1f, it takes %.1f", how, most, takes)})
+	} else if !clear(over(ink, ground), dark, pale, takes) {
+		j.unread(t) // it is read here, and may not be there
+	}
+}
+
+// unread is for a text that has to be looked at: where it is, and the picture
+// it is on.
+func (j *judge) unread(t text) {
+	j.report.Unread++
+	if len(j.report.Look) == maxLook {
+		return
+	}
+	var f Finding
+	j.locate(&f, j.Els[t.El])
+	at := Place{Words: clean(t.Words, maxWords), Line: f.Line, Tag: f.Tag, Box: around(t.boxes)}
+	under := t.Under[0][slices.Index(t.Under[0], t.El):]
+	if i := slices.IndexFunc(under, func(x int) bool { return j.Els[x].pictured() }); i >= 0 {
+		at.On = j.pictureName(under[i])
+	}
+	j.report.Look = append(j.report.Look, at)
+}
+
+func (j *judge) pictureName(el int) string {
+	name := j.Els[el].Words
+	if i := slices.IndexFunc(j.Pictures, func(p picture) bool { return p.El == el && p.Name != "" }); i >= 0 {
+		name = j.Pictures[i].Name
+	}
+	return cmp.Or(clean(name, maxWords), "a picture with no name")
+}
+
+// around is the box that holds all of some.
+func around(boxes []box) box {
+	all := boxes[0]
+	for _, b := range boxes[1:] {
+		right, bottom := max(all.right(), b.right()), max(all.bottom(), b.bottom())
+		all[0], all[1] = min(all[0], b[0]), min(all[1], b[1])
+		all[2], all[3] = right-all[0], bottom-all[1]
+	}
+	return all
+}
+
+// clear says whether an ink is read on all there is between two colours.
+func clear(ink, dark, pale []float64, takes float64) bool {
+	l := light(ink)
+	between := l > light(dark) && l < light(pale)
+	return !between && min(contrast(ink, dark), contrast(ink, pale)) >= takes-0.05
 }
 
 // easier is what makes a text easier to read where it is: a light one stays
@@ -346,31 +409,119 @@ func contrast(a, b []float64) float64 {
 	return (max(x, y) + 0.05) / (min(x, y) + 0.05)
 }
 
-// ground is the colour under a text, of all that is there; not known when a
-// picture or a shade is, or when the page may have one that was not told.
-func (j *judge) ground(t text) (colour []float64, known bool) {
-	if j.Els[t.El].look.OwnInk {
-		return nil, false
+// ground is the darkest and the palest colour there may be under a text;
+// not known when something is there that was not told.
+func (j *judge) ground(t text) (dark, pale []float64, known bool) {
+	if s := j.Els[t.El].look; s.OwnInk || s.Ink[3] < 0.1 { // seen through, to a shade cut in its shape
+		return nil, nil, false
 	}
-	under := t.Under[0]
-	at := t.boxes[0]
-	colour = []float64{0, 0, 0, 0}
-	for _, x := range under[slices.Index(under, t.El):] {
-		e := j.Els[x]
-		if e.shaded() || e.on(at.midX(), at.midY()) {
-			return nil, false
-		}
-		c := slices.Clone(e.look.Ground)
-		c[3] *= e.faded
-		if colour = over(colour, c); colour[3] > 0.99 {
-			return colour, true
-		}
+	layers, bottom, known := j.layers(t)
+	if !known {
+		return nil, nil, false
 	}
-	return over(colour, []float64{255, 255, 255, 1}), !j.Dark && len(under) < maxDeep
+	dark, pale = bottom[0], bottom[1]
+	for _, one := range slices.Backward(layers) {
+		var all [][]float64
+		for _, c := range one {
+			all = append(all, over(c, dark), over(c, pale))
+		}
+		lighter := func(a, b []float64) int { return cmp.Compare(light(a), light(b)) }
+		dark, pale = slices.MinFunc(all, lighter), slices.MaxFunc(all, lighter)
+	}
+	return dark, pale, true
 }
 
-// shaded says whether an element has more than one colour, or none known.
-func (e element) shaded() bool { return painted(e.Tag) || e.look.Image || e.look.Mixed }
+// layers is what lies under a text, in front first, down to what nothing is
+// seen through.
+func (j *judge) layers(t text) (all shades, bottom [2][]float64, known bool) {
+	at, white := t.boxes[0], []float64{255, 255, 255, 1}
+	bottom = [2][]float64{white, white}
+	under := t.Under[0][slices.Index(t.Under[0], t.El):]
+	for i, x := range under {
+		e := j.Els[x]
+		mine, told := e.layers(at)
+		if !told {
+			return nil, bottom, false
+		}
+		all = append(all, mine...)
+		if e.pictured() {
+			veils, told := j.veils(under[i+1:], at)
+			if !told || !t.Tones.of(x) || e.faded < 0.99 {
+				return nil, bottom, false
+			}
+			return append(all, veils...), [2][]float64(t.Tones.Colours), true
+		}
+		if e.ends() {
+			return all, bottom, true
+		}
+	}
+	return all, bottom, !j.Dark && len(t.Under[0]) < maxDeep
+}
+
+func (t *tones) of(el int) bool { return t != nil && t.El == el }
+
+// ends says whether nothing past e has to be looked at.
+func (e element) ends() bool { return e.look.Glass || e.look.Ground[3]*e.faded > 0.99 }
+
+// untold says whether e has more to it than colours, or colours not known.
+func (e element) untold() bool {
+	return e.mixed || painted(e.Tag) && e.Tag != "img" || e.look.Image && e.look.Shades == nil
+}
+
+func (e element) pictured() bool { return e.Tag == "img" || e.look.Photo }
+
+// veils are those of what holds a picture: they may be over it, or under.
+func (j *judge) veils(holds []int, at box) (all shades, told bool) {
+	for _, x := range holds {
+		veil, told := j.Els[x].veils(at)
+		if !told {
+			return nil, false
+		}
+		all = append(all, veil...)
+	}
+	return all, true
+}
+
+// layers is what e paints at a text; not told when it has more to it than
+// colours.
+func (e element) layers(at box) (all shades, told bool) {
+	if e.untold() {
+		return nil, false
+	}
+	all, told = e.veils(at)
+	mine := slices.Clone(e.look.Shades)
+	if !e.pictured() { // or its ground is behind the picture
+		mine = append(mine, [][]float64{e.look.Ground})
+	}
+	for _, one := range mine {
+		var faded [][]float64
+		for _, c := range one {
+			faded = append(faded, []float64{c[0], c[1], c[2], c[3] * e.faded})
+		}
+		all = append(all, faded)
+	}
+	if e.look.Glass { // whatever is behind is between these
+		all = append(all, [][]float64{{0, 0, 0, 1}, {255, 255, 255, 1}})
+	}
+	return all, told
+}
+
+// veils is what the ::before and the ::after of e paint at a text. They may
+// be in front of what holds it or behind, so that each may as well not be.
+func (e element) veils(at box) (all shades, told bool) {
+	for _, x := range e.Extras {
+		if x.Paints == 0 || !x.box.has(at.midX(), at.midY()) {
+			continue
+		}
+		if len(x.shades) == 0 {
+			return nil, false
+		}
+		for _, one := range x.shades {
+			all = append(all, append(slices.Clone(one), []float64{0, 0, 0, 0}))
+		}
+	}
+	return all, true
+}
 
 // over is the colour of one laid on another.
 func over(c, ground []float64) []float64 {

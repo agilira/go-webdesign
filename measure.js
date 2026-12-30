@@ -5,14 +5,15 @@
 //	measure({ roots, errors }) // both may be left out
 //
 // Ready is once its pictures are there and it was scrolled through, for what
-// shows as it passes: measure waits for nothing. measure.passing(roots),
+// shows as it passes: measure waits for nothing. measure.ready(roots) is a
+// promise, kept once those put behind by a style are there. measure.passing(roots),
 // called at each stop, remembers what is seen there and hides again.
 //
 // roots are the document and its shadow roots, when known; errors what its
 // scripts did wrong, as text.
 (() => {
   // What a page names its own way later is taken now.
-  const { Map, Set, Math, String, Number, Range, CSSStyleSheet, DOMPoint, DOMMatrix, WeakSet, WeakMap, Node, Element, HTMLElement, Document, DocumentFragment, ShadowRoot, parseFloat, innerWidth, innerHeight } = window;
+  const { Map, Set, Math, String, Number, Range, CSSStyleSheet, DOMPoint, DOMMatrix, WeakSet, WeakMap, Node, Element, HTMLElement, Document, DocumentFragment, ShadowRoot, Image, Promise, setTimeout, parseFloat, innerWidth, innerHeight } = window;
   const { stringify } = window.JSON, now = performance.now.bind(performance), context = HTMLCanvasElement.prototype.getContext;
   const style = getComputedStyle.bind(window), scroll = scrollTo.bind(window);
   const most = { els: 5000, texts: 1500, boxes: 20, deep: 40, pairs: 40, icons: 60, ms: 1500 };
@@ -60,52 +61,204 @@
   };
   const edge = (s, side) => (s[`border${side}Style`] === "none" || colour(s[`border${side}Color`])[3] < 0.1 ? 0 : round(parseFloat(s[`border${side}Width`])));
   const none = (v) => !v || v === "none" || v === "normal";
-  const looks = (s) => ({
-    c: colour(s.color), b: colour(s.backgroundColor), o: Number(s.opacity), f: round(parseFloat(s.fontSize)), w: Number(s.fontWeight),
+  // shades are the colours of what is painted behind, in front first: of each
+  // shade those it goes through, and none for one that is not on all of it;
+  // photo is the picture under them all, the at-th of what is painted, and
+  // both are nothing when they cannot be told
+  const told = new Map();
+  const bare = (image) => /^none(, none)*$/.test(image);
+  const shades = ({ backgroundImage: image, backgroundSize: size, backgroundPosition: place, backgroundRepeat: again }) => {
+    if (bare(image)) return { shades: [], at: 0 };
+    const key = [image, size, place, again].join("|");
+    if (told.has(key)) return told.get(key);
+    const all = image.match(/(?:"(?:[^"\\]|\\.)*"|\((?:"(?:[^"\\]|\\.)*"|[^()"]|\([^()]*\))*\)|[^,()"])+/gs)?.map((x) => x.trim()) ?? ["?"]; // null when it is too long
+    const at = all.findLastIndex((x) => x !== "none"), photo = /^url\("(.*)"\)$/s.exec(all[at])?.[1].replace(/\\(.)/gs, "$1");
+    const moved = /no-repeat|repeat-|round|space/.test(again) && /[1-9.]\d*px/.test(place);
+    const whole = !moved && size.split(",").every((x) => /^(auto|cover|100%( 100%| auto)?)$/.test(x.trim()));
+    const drawn = all.slice(0, photo ? at : at + 1).filter((x) => x !== "none").map((x) => {
+      const through = (/gradient\(/.test(x) ? x.match(/(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\([^()]*\)/g) ?? [] : []);
+      // of so many, those left out would matter; round the wheel, those between
+      if (through.length > 9 || /\bin (hsl|hwb|lch|oklch)\b/.test(x)) return [];
+      return through.length && !whole ? [...through.map(colour), [0, 0, 0, 0]] : through.map(colour);
+    });
+    const found = { photo, at, shades: drawn.length < 6 && drawn.every((x) => x.length) ? drawn : null };
+    told.set(key, found);
+    return found;
+  };
+  // nth is what a list of a style says of the n-th thing painted
+  const nth = (list, n) => { const all = list.split(","); return all[n % all.length].trim(); };
+  // mixed says whether the colours of all that is in an element are not those
+  // written; the shadow of a card changes none
+  const mixed = (s) => !!s.filter.replace(/drop-shadow\((?:[^()]|\([^()]*\))*\)|none/g, "").trim() || !none(s.mixBlendMode) || !none(s.maskImage ?? s.webkitMaskImage);
+  // gloom is a shadow inside a box, that may be over all of it
+  const gloom = ({ boxShadow: shadow }) => {
+    if (!/inset/.test(shadow)) return [];
+    const wide = shadow.match(/(?:\([^()]*\)|[^,()])+/g).filter((x) => /inset/.test(x) && (x.replace(/\([^()]*\)/g, "").match(/-?[\d.]+px/g) ?? []).reduce((all, n) => all + Math.abs(parseFloat(n)), 0) > 40);
+    return wide.length ? [[...wide.slice(0, 9).map((x) => colour(x.replace(/inset|-?[\d.]+px/g, "").trim())), [0, 0, 0, 0]]] : [];
+  };
+  // frames says whether what is absolute in an element is laid in it, or, when
+  // 2, also cut at its side, though it is static
+  const frames = (s) => (/paint|strict|content/.test(s.contain) || s.contentVisibility === "auto" ? 2 :
+    [s.transform, s.translate, s.rotate, s.scale, s.perspective, s.filter, s.backdropFilter].some((x) => !none(x)) || /transform|translate|rotate|scale|perspective|filter/.test(s.willChange) || /layout/.test(s.contain) ? 1 : undefined);
+  const looks = (s) => {
+    const letters = /^text(, text)*$/.test(s.backgroundClip), image = !bare(s.backgroundImage) && !letters, inner = gloom(s); // what is cut in the letters is behind none
+    return {
+    c: colour(s.color), b: letters ? [0, 0, 0, 0] : colour(s.backgroundColor), o: Number(s.opacity), f: round(parseFloat(s.fontSize)), w: Number(s.fontWeight),
     d: s.display, p: s.position, x: s.overflowX, y: s.overflowY, j: s.objectFit,
     n: ["Top", "Right", "Bottom", "Left"].map((x) => edge(s, x)),
-    i: s.backgroundImage !== "none", // a picture or a shade
-    z: !/^(auto|cover|100%( 100%| auto)?)$/.test(s.backgroundSize) || /rgba\([^)]*, 0\)|transparent/.test(s.backgroundImage), // not on all of it
-    m: !none(s.filter) || !none(s.mixBlendMode) || !none(s.backdropFilter), // its colours are not those written
-    h: parseFloat(s.webkitTextStrokeWidth) > 0 || s.textShadow !== "none" || s.webkitTextFillColor !== s.color || s.backgroundClip === "text", // nor its letters'
+    i: image, // a picture or a shade
+    // its shades when they can be told, with the shadow inside it
+    q: !image ? (inner.length ? inner : undefined) : /[a-z]/.test(s.backgroundBlendMode.replace(/normal/g, "")) || !shades(s).shades ? undefined : [...inner, ...shades(s).shades],
+    u: (image && !!shades(s).photo) || undefined, // a picture is under them
+    z: !/^(auto|cover|100%( 100%| auto)?)$/.test(s.backgroundSize) || /rgba\([\d., ]*, 0\)|transparent/.test(s.backgroundImage) || (s.backgroundSize === "auto" && /no-repeat/.test(s.backgroundRepeat) && /url\(/.test(s.backgroundImage)), // not on all of it
+    v: !none(s.backdropFilter) || undefined, // a glass: what is behind is not seen as it is
+    m: mixed(s) || undefined,
+    r: frames(s),
+    h: parseFloat(s.webkitTextStrokeWidth) > 0 || s.textShadow !== "none" || s.webkitTextFillColor !== s.color || /text/.test(s.backgroundClip), // nor its letters'
     e: s.textOverflow === "ellipsis" || !none(s.webkitLineClamp),
     k: s.clip !== "auto" || s.clipPath !== "none",
     t: s.transform !== "none" || !none(s.translate),
-  });
+    };
+  };
+
+  // tint is the place of some shades in the list of them, -1 for none told: a
+  // page has the same on thousands
+  const tints = new Map();
+  const tint = (all) => {
+    if (!all.length) return -1;
+    const key = stringify(all);
+    if (!tints.has(key)) tints.set(key, [tints.size, all]);
+    return tints.get(key)[0];
+  };
 
   // extras is where a ::before and an ::after of e are, when laid out by
   // themselves, and whether they paint what is under them: no list of what is
   // at a point has them
   const extras = (e) => !(e instanceof HTMLElement) ? [] : ["::before", "::after"].flatMap((x) => {
     const s = style(e, x);
-    if (none(s.content) || !/absolute|fixed/.test(s.position)) return [];
-    const paints = s.backgroundImage !== "none" || colour(s.backgroundColor)[3] > 0.1 ? 1 : 0;
-    if (s.position === "fixed") return [[0, 0, innerWidth, longOf(htmlOf(document)), paints]];
+    if (none(s.content)) return [];
+    const paints = s.backgroundImage !== "none" || colour(s.backgroundColor)[3] > 0.1 ? 1 : 0, back = shades(s);
+    // its colours, as opaque as it is; none when they cannot be told
+    const colours = tint(!paints || back.photo || !back.shades || mixed(s) || !none(s.backdropFilter) ? [] :
+      [...back.shades, [colour(s.backgroundColor)]].map((x) => x.map(([r, g, b, a]) => [r, g, b, round(a * s.opacity)])));
+    if (!/absolute|fixed/.test(s.position)) { // one as large as what holds it is laid over the rest of it, or under
+      const { width, height } = boxOf(e);
+      return paints && parseFloat(s.width) > 0.8 * width && parseFloat(s.height) > 0.8 * height ? [{ b: placed(boxOf(e)), p: 1, q: colours }] : [];
+    }
+    if (s.position === "fixed") return [{ b: [0, 0, innerWidth, longOf(htmlOf(document))], p: paints, q: colours }];
     const c = style(e).position === "static" ? placerOf(e) ?? htmlOf(document) : e, b = boxOf(c);
     const sum = (...names) => names.reduce((all, n) => all + (parseFloat(s[n]) || 0), 0), m = new DOMMatrix(s.transform === "none" ? "" : s.transform);
-    if (!(parseFloat(s.left) + parseFloat(s.top) > -Infinity) || !none(s.translate) || Math.abs(m.b) + Math.abs(m.c) > 0.01) return [[...placed(b), paints]]; // near enough
+    if (!(parseFloat(s.left) + parseFloat(s.top) > -Infinity) || !none(s.translate) || Math.abs(m.b) + Math.abs(m.c) > 0.01) return [{ b: placed(b), p: paints, q: colours }]; // near enough
     const around = s.boxSizing === "border-box" ? [0, 0] : [sum("paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"), sum("paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth")];
-    return [[b.left + window.scrollX + sideOf(c) + sum("left", "marginLeft") + m.e, b.top + window.scrollY + topOf(c) + sum("top", "marginTop") + m.f, sum("width") + around[0], sum("height") + around[1]].map(round).concat(paints)];
+    return [{ p: paints, q: colours, b: [b.left + window.scrollX + sideOf(c) + sum("left", "marginLeft") + m.e, b.top + window.scrollY + topOf(c) + sum("top", "marginTop") + m.f, sum("width") + around[0], sum("height") + around[1]].map(round) }];
   });
+
+  // turn is how the styles of an svg, and of what it is in, turn and scale it
+  const turn = (svg) => {
+    let all = new DOMMatrix();
+    for (let a = svg; a; a = up(a)) {
+      const s = style(a), one = new DOMMatrix(none(s.rotate) ? "" : `rotate(${s.rotate})`);
+      if (!none(s.scale)) one.multiplySelf(new DOMMatrix(`scale(${s.scale.split(" ").join(",")})`));
+      if (!none(s.transform)) one.multiplySelf(new DOMMatrix(s.transform));
+      all = one.multiply(all);
+    }
+    // WebKit leaves it out of the matrix of what is drawn
+    const is = svg.getScreenCTM(), straight = (m) => Math.abs(m.b) + Math.abs(m.c) < 1e-6 && m.a > 0 && m.d > 0;
+    return !is || straight(all) || !straight(is) ? new DOMMatrix() : all;
+  };
+  // laid is the matrix of a shape as it is seen: turned as told, as large as
+  // its box, and there; nothing when its box is not of its shape
+  const laid = (p, is, turned) => {
+    const m = turned.multiply(new DOMMatrix([is.a, is.b, is.c, is.d, 0, 0])), { x, y, width, height } = p.getBBox(), b = boxOf(p);
+    const w = Math.abs(m.a) * width + Math.abs(m.c) * height, h = Math.abs(m.b) * width + Math.abs(m.d) * height, by = w > h ? b.width / w : b.height / h;
+    if (!(by > 0 && by < Infinity) || Math.abs(w * by - b.width) + Math.abs(h * by - b.height) > 1) return null;
+    const all = new DOMMatrix().scale(by).multiply(m), at = new DOMPoint(x + width / 2, y + height / 2).matrixTransform(all);
+    return new DOMMatrix([all.a, all.b, all.c, all.d, (b.left + b.right) / 2 - at.x, (b.top + b.bottom) / 2 - at.y]);
+  };
 
   // weight is where the drawing of an icon is, and where its weight is, by
   // asking its shapes: no pixel is read. Nothing when it has none.
   const weight = (svg, until) => {
-    const b = boxOf(svg), n = 32;
+    const b = boxOf(svg), n = 32, q = new DOMPoint(); // one, moved: to make them takes longer than to ask
+    const turned = turn(svg);
+    let lost = false;
     const shapes = [...svg.querySelectorAll("path,circle,rect,line,polygon,polyline,ellipse")].slice(0, 20).flatMap((p) => {
-      const s = style(p), to = p.getScreenCTM()?.inverse(), fill = s.fill !== "none", stroke = s.stroke !== "none";
-      return to && (fill || stroke) && visible(p) && !closest(p, "defs,clipPath,mask,symbol") && !(attribute(p, "d")?.length > 5000) ? [{ p, to, fill, stroke }] : [];
+      const s = style(p), is = p.getScreenCTM(), fill = s.fill !== "none", stroke = s.stroke !== "none";
+      if (!is || Math.abs(is.a * is.d - is.b * is.c) < 1e-9 || !(fill || stroke) || !visible(p) || closest(p, "defs,clipPath,mask,symbol")) return [];
+      const dash = stroke && !none(s.strokeDasharray) ? s.strokeDasharray.split(",").reduce((all, x) => all + parseFloat(x), 0) : 0;
+      const seen = laid(p, is, turned);
+      lost ||= !seen || (dash > 0 && p.getTotalLength() / dash > 500); // dashes without end take as long
+      const to = seen?.inverse();
+      return to && !(attribute(p, "d")?.length > 5000) ? [{ p, to: [to.a, to.b, to.c, to.d, to.e, to.f], fill, stroke }] : [];
     });
+    if (lost) return null;
     let l = Infinity, t = Infinity, r = -Infinity, d = -Infinity, x = 0, y = 0, all = 0;
     for (let i = 0; i < n * n; i++) {
       if (i % n === 0 && now() > until) return null;
-      const at = new DOMPoint(b.left + ((i % n) + 0.5) * b.width / n, b.top + (Math.floor(i / n) + 0.5) * b.height / n);
-      if (!shapes.some(({ p, to, fill, stroke }) => { const q = at.matrixTransform(to); return (fill && p.isPointInFill(q)) || (stroke && p.isPointInStroke(q)); })) continue;
-      l = Math.min(l, at.x); r = Math.max(r, at.x); t = Math.min(t, at.y); d = Math.max(d, at.y);
-      x += at.x; y += at.y; all++;
+      const h = b.left + ((i % n) + 0.5) * b.width / n, v = b.top + (Math.floor(i / n) + 0.5) * b.height / n;
+      if (!shapes.some(({ p, to, fill, stroke }) => {
+        q.x = to[0] * h + to[2] * v + to[4];
+        q.y = to[1] * h + to[3] * v + to[5];
+        return (fill && p.isPointInFill(q)) || (stroke && p.isPointInStroke(q));
+      })) continue;
+      l = Math.min(l, h); r = Math.max(r, h); t = Math.min(t, v); d = Math.max(d, v);
+      x += h; y += v; all++;
     }
     const over = [window.scrollX, window.scrollY];
     return all ? { d: [l + over[0], t + over[1], r - l, d - t].map(round), m: [round(x / all + over[0]), round(y / all + over[1])] } : null;
+  };
+
+  // behind are the pictures put behind by a style, by their address: only
+  // ready waits for them
+  const behind = new Map(), nameOf = (src) => src.replace(/^data:.*/s, "").split(/[?#]/)[0].split("/").pop();
+  const vector = (src) => /\.svgz?([?#]|$)|^data:image\/svg/i.test(src);
+
+  // area is where the n-th thing behind e is laid: that of the body is on all
+  // the page, and one that is fixed on the window
+  const area = (e, s, n) => {
+    if (/fixed/.test(s.backgroundAttachment)) return [window.scrollX, window.scrollY, innerWidth, innerHeight];
+    const root = htmlOf(document), all = e === bodyOf(document) && style(root).backgroundImage === "none" && !colour(style(root).backgroundColor)[3];
+    const on = all ? root : e, c = all ? style(root) : s, b = boxOf(on), from = nth(s.backgroundOrigin, n);
+    const [t, r, d, l] = ["Top", "Right", "Bottom", "Left"].map((x) => (from === "border-box" ? 0 : parseFloat(c[`border${x}Width`])) + (from === "content-box" ? parseFloat(c[`padding${x}`]) : 0));
+    return [b.left + window.scrollX + l, b.top + window.scrollY + t, b.width - l - r, b.height - t - d];
+  };
+
+  // sized is how large a picture is laid in a place, NaN when it is not told
+  const sized = (fit, [, , bw, bh], nw, nh) => {
+    if (/cover|contain/.test(fit)) { const by = Math[fit === "cover" ? "max" : "min"](bw / nw, bh / nh); return [nw * by, nh * by]; }
+    const [w, h] = `${fit} auto`.split(" ").map((x, i) => (x === "auto" ? 0 : /^[\d.]+(px|%)$/.test(x) ? (x.endsWith("%") ? ([bw, bh][i] * parseFloat(x)) / 100 : parseFloat(x)) : NaN));
+    return w || h ? [w || (h * nw) / nh, h || (w * nh) / nw] : w + h === 0 ? [nw, nh] : [NaN, NaN];
+  };
+
+  // tones are the darker and the lighter colour of what a picture shows at a
+  // place of the page, leaving out the quarter past each; nothing when it
+  // cannot be read
+  const tones = (e, [x, y, w, h]) => {
+    const s = style(e), img = tagOf(e) === "IMG", from = img ? e : behind.get(shades(s).photo);
+    if (!from?.naturalWidth || (!img && /fixed|local/.test(s.backgroundAttachment))) return;
+    const { naturalWidth: nw, naturalHeight: nh } = from, n1 = shades(s).at, all = img ? placed(boxOf(e)) : area(e, s, n1), n = 8;
+    if (!img && vector(from.src) && /auto/.test(nth(s.backgroundSize, n1))) return; // it may have no size of its own
+    const [tw, th] = img ? sized(s.objectFit === "fill" ? "100% 100%" : s.objectFit, all, nw, nh) : sized(nth(s.backgroundSize, n1), all, nw, nh);
+    const at = (img ? s.objectPosition : nth(s.backgroundPosition, n1)).split(" "), again = img ? "no-repeat" : nth(s.backgroundRepeat, n1);
+    if (!(tw > 0 && th > 0) || at.length !== 2 || /round|space/.test(again)) return;
+    const off = (p, free) => (p.endsWith("%") ? (free * parseFloat(p)) / 100 : parseFloat(p));
+    // those of it that are under the text, of a length laid again or not
+    const laid = (from, size, start, long, more) => {
+      const first = more ? Math.floor((from - start) / size) : 0, last = more ? Math.ceil((from + long - start) / size) : 1;
+      return { first, last, at: (i) => ((start + i * size - from) * n) / long, long: (size * n) / long + (more ? 1 : 0) }; // with no seam
+    };
+    const across = laid(x, tw, all[0] + off(at[0], all[2] - tw), w, /^repeat( |$)|repeat-x/.test(again)), down = laid(y, th, all[1] + off(at[1], all[3] - th), h, /(^| )repeat$|repeat-y/.test(again));
+    try {
+      const c = context.call(Object.assign(document.createElement("canvas"), { width: n, height: n }), "2d", { willReadFrequently: true });
+      if (!img && colour(s.backgroundColor)[3] > 0.99) { c.fillStyle = s.backgroundColor; c.fillRect(0, 0, n, n); }
+      if ((across.last - across.first) * (down.last - down.first) > 400) c.drawImage(from, 0, 0, n, n); // so small, it is all of it everywhere
+      else for (let i = across.first; i < across.last; i++) for (let k = down.first; k < down.last; k++) c.drawImage(from, across.at(i), down.at(k), across.long, down.long);
+      const { data } = c.getImageData(0, 0, n, n), dots = [];
+      for (let i = 0; i < data.length; i += 4) dots.push([data[i], data[i + 1], data[i + 2], round(data[i + 3] / 255)]);
+      if (dots.some((p) => p[3] < 0.99)) return;
+      dots.sort((a, b) => a[0] * 0.3 + a[1] * 0.6 + a[2] * 0.1 - (b[0] * 0.3 + b[1] * 0.6 + b[2] * 0.1));
+      return [dots[(n * n) / 4], dots[(n * n * 3) / 4]];
+    } catch { /* of another site: not to be read */ }
   };
 
   const seen = new WeakSet();
@@ -113,7 +266,7 @@
     const was = [window.scrollX, window.scrollY], page = htmlOf(document), body = bodyOf(document);
     let until = now() + most.ms, drawings = 0; // once to look, once to ask what is where
     scroll({ left: 0, top: 0, behavior: "instant" });
-    const ids = new Map(), rows = new Map(), els = [], texts = [], pictures = [], icons = [], range = new Range();
+    const known = [], ids = new Map(), rows = new Map(), els = [], texts = [], pictures = [], icons = [], drawn = [], range = new Range();
     const said = { dark: /dark/.test(style(page).colorScheme), w: innerWidth, h: innerHeight, wide: round(fullOf(page)), left: 0, unseen: 0, all: 0, hidden: 0, veil: -1 };
     const id = (e) => { for (; e; e = up(e)) if (ids.has(e)) return ids.get(e); return -1; };
 
@@ -125,6 +278,7 @@
       const used = matches(e, control) && !(/^(checkbox|radio|file)$/.test(e.type) && e.labels?.length), parent = up(e);
       const at = attribute(e, "data-wd-at"), b = boxOf(e), extra = extras(e);
       ids.set(e, els.length);
+      known.push(e);
       els.push({
         t: tagOf(e).toLowerCase(), p: parent ? id(parent) : -1, r: /^\d{1,9}$/.test(at) ? +at : -1, b: placed(b), s: rows.get(key)[0],
         g: extra.length ? extra : undefined,
@@ -133,7 +287,7 @@
         i: (used && s.display === "inline" && !!parent && speaks(parent)) || undefined, // in a sentence
         x: matches(e, ":disabled,:disabled *,[aria-disabled=true]") || undefined,
         a: moves(e).length > 0 || undefined,
-        w: used || tagOf(e) === "IMG" ? short(attribute(e, "aria-label") || e.alt || (e instanceof HTMLElement ? says(e) : e.textContent) || attribute(e, "title") || attribute(e, "src")?.replace(/^data:.*/s, "").split(/[?#]/)[0].split("/").pop(), 40) : undefined,
+        w: used || tagOf(e) === "IMG" ? short(attribute(e, "aria-label") || e.alt || (e instanceof HTMLElement ? says(e) : e.textContent) || attribute(e, "title") || nameOf(attribute(e, "src") ?? ""), 40) : undefined,
       });
     };
     const write = (e, words, boxes, more) => {
@@ -186,12 +340,20 @@
       if (!shows(e)) return;
       const inside = (a, b) => parseFloat(s["padding" + a]) + parseFloat(s["padding" + b]), src = e.currentSrc || e.src;
       const state = e.naturalWidth ? 0 : e.complete ? 1 : 2; // there, missing, on its way
-      pictures.push({ e: ids.get(e), w: e.naturalWidth, h: e.naturalHeight, bw: round(wideOf(e) - inside("Left", "Right")), bh: round(tallOf(e) - inside("Top", "Bottom")), q: state, v: /\.svgz?([?#]|$)|^data:image\/svg/i.test(src) || undefined });
+      pictures.push({ e: ids.get(e), w: e.naturalWidth, h: e.naturalHeight, bw: round(wideOf(e) - inside("Left", "Right")), bh: round(tallOf(e) - inside("Top", "Bottom")), q: state, v: vector(src) || undefined });
     };
+    // one put behind by a style, when ready has met it
+    // or of its ::before or ::after, whose room is known by its size
+    const ground = (e, s, room) => {
+      const { photo: src, at } = shades(s), img = behind.get(src), size = nth(s.backgroundSize, at), fit = size === "cover" ? "cover" : /^[\d.]+(px|%) [\d.]+(px|%)$/.test(size) ? "fill" : undefined;
+      if (!img || !shows(e) || (room && !(s.opacity > 0.02 && s.visibility === "visible"))) return;
+      const all = room ?? (s.display === "inline" ? [0, 0, 0, 0] : area(e, s, at)), [bw, bh] = (fit === "fill" ? sized(size, all, img.naturalWidth, img.naturalHeight) : all.slice(2)).map(round), still = fit === "cover" && /fixed/.test(s.backgroundAttachment); // on the window, and seen through e
+      pictures.push({ e: ids.get(e), g: still ? "none" : fit ?? "none", n: short(nameOf(src), 40), w: img.naturalWidth, h: img.naturalHeight, bw, bh, q: img.naturalWidth ? 0 : img.complete ? 1 : 2, v: vector(src) || undefined });
+    };
+
     // icon: a drawing alone in what holds it, a button or a painted box
     const icon = (e) => {
-      if (drawings >= most.icons || !shows(e)) return;
-      drawings++;
+      if (!shows(e)) return;
       let host = e;
       for (let i = 0; i < 3; i++) {
         host = up(host);
@@ -200,22 +362,31 @@
         if (matches(host, control) || colour(s.backgroundColor)[3] > 0.1 || edge(s, "Left")) break;
         if (i === 2) return;
       }
+      if (drawings++ >= most.icons || now() > until) return void said.unseen++;
       const at = weight(e, until);
       if (at) icons.push({ e: ids.get(e), h: id(host), ...at });
+      else if (now() > until) said.unseen++;
     };
 
     // stack is what is at a point of the page, brought into the window, the
     // first in front, inside web components too
     const stack = (x, y, root = document) => front(root, x, y).flatMap((e) => (shadowOf(e) && root !== shadowOf(e) ? [...stack(x, y, shadowOf(e)).filter((i) => rootOf(i) === shadowOf(e)), e] : [e]));
+    let first = -1, last = -1;
     const at = (x, y) => {
       if (y < window.scrollY + 1 || y > window.scrollY + innerHeight - 1) scroll({ top: y - innerHeight / 2, behavior: "instant" });
-      return [...new Set(stack(x - window.scrollX, y - window.scrollY).map(id))].filter((i) => i >= 0).slice(0, most.deep);
+      const all = [...new Set(stack(x - window.scrollX, y - window.scrollY).map(id))].filter((i) => i >= 0);
+      // the ground of the body is that of the page, behind what is put behind
+      return (last >= 0 && all.includes(last) ? [...all.filter((i) => i !== last && i !== first), last, ...all.filter((i) => i === first)] : all).slice(0, most.deep);
     };
     const under = () => {
       for (const t of texts.toSorted((a, b) => a.b[0][1] - b.b[0][1])) {
         if (now() > until) { said.unseen++; continue; }
         const [x, y, w, h] = t.b[0];
         t.u = (w < 40 ? [1 / 2] : [1 / 2, 1 / 8, 7 / 8]).map((p) => at(x + w * p, y + h / 2));
+        // the first picture under it, and what it shows there
+        const el = t.u[0].slice(Math.max(t.u[0].indexOf(t.e), 0)).find((i) => els[i].t === "img" || list[els[i].s].u);
+        const found = el === undefined ? undefined : tones(known[el], t.b[0]);
+        if (found) t.o = { e: el, q: found };
       }
     };
     // pairs are the texts whose letters share a place: lines close together
@@ -246,14 +417,24 @@
           const s = style(e);
           look(e, s);
           read(e, s);
+          if (!bare(s.backgroundImage)) ground(e, s);
+          if (behind.size && e instanceof HTMLElement) for (const x of ["::before", "::after"]) {
+            const s = style(e, x);
+            if (!none(s.content) && !bare(s.backgroundImage)) ground(e, s, [0, 0, parseFloat(s.width) || 0, parseFloat(s.height) || 0]);
+          }
           if (tagOf(e) === "IMG") picture(e, s);
-          if (tagOf(e) === "svg") icon(e);
+          if (tagOf(e) === "svg") drawn.push(e);
         } catch { said.left++; } // one the page made odd is not worth the others
       }
     }
+    // last, as they take the longest: on a slow computer they are what is left
+    for (const e of drawn) try { icon(e); } catch { said.unseen++; }
     for (const [i, row] of rows.values()) list[i] = row;
     const way = style(page).overflowX, rolls = way === "visible" && body ? style(body).overflowX : way;
+    said.rtl = style(body ?? page).direction === "rtl";
     said.side = said.wide > innerWidth && !/hidden|clip/.test(rolls);
+    first = id(page);
+    last = body && style(page).backgroundImage === "none" && !colour(style(page).backgroundColor)[3] ? id(body) : -1;
     until = now() + most.ms;
     try {
       for (const root of roots) dress(root, [...sheets(root), reach]);
@@ -263,11 +444,33 @@
       for (const root of roots) dress(root, [...sheets(root)].filter((x) => x !== reach));
       scroll({ left: was[0], top: was[1], behavior: "instant" });
     }
-    return stringify({ ...said, styles: list, els, texts, pictures, icons, errors: errors.slice(0, 20).map((x) => short(x, 300)) });
+    return stringify({ ...said, styles: list, tints: [...tints.values()].map((x) => x[1]), els, texts, pictures, icons, errors: errors.slice(0, 20).map((x) => short(x, 300)) });
   };
   // what shows only while it is passed by is not hidden
   measure.passing = (roots = [document]) => {
     for (const root of roots) for (const e of every(root)) if (!seen.has(e) && own(e).length && shows(e)) seen.add(e);
+  };
+  // ready waits a moment for the pictures put behind by a style: a page tells
+  // nothing of them, not even that they are missing
+  measure.ready = async (roots = [document]) => {
+    const all = [], until = now() + most.ms;
+    const meet = (e, part) => {
+      const s = style(e, part), src = (part && none(s.content)) || bare(s.backgroundImage) ? null : shades(s).photo;
+      if (!src || behind.has(src) || behind.size >= 200) return;
+      const img = new Image();
+      img.src = src;
+      behind.set(src, img);
+      all.push(img.decode().catch(() => {}));
+    };
+    for (const root of roots)
+      for (const e of every(root)) {
+        if (now() > until) break;
+        try {
+          if (!visible(e)) continue; // one not seen was not asked for
+          for (const part of e instanceof HTMLElement ? [undefined, "::before", "::after"] : [undefined]) meet(e, part);
+        } catch { /* one the page made odd */ }
+      }
+    await Promise.race([Promise.all(all), new Promise((done) => setTimeout(done, most.ms))]);
   };
   return measure;
 })()
