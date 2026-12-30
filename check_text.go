@@ -89,8 +89,10 @@ func past(it bool, flow string, seen bool) string {
 
 // holder is the box the lines of an element are in.
 func (p *page) holder(el int) int {
-	for el > 0 && inline(p.Els[el].look.Display) {
-		el = p.Els[el].Parent
+	for x := range p.up(el) {
+		if el = x; !inline(p.Els[x].look.Display) {
+			break
+		}
 	}
 	return el
 }
@@ -102,7 +104,10 @@ func (p *page) root(el int) bool { return p.Els[el].Tag == "body" || p.Els[el].T
 // edge is how far right a text of el goes before it is seen to come out: to
 // the side of the first box one can see, or of the window.
 func (p *page) edge(el int) float64 {
-	for ; el >= 0 && !p.root(el); el = p.Els[el].Parent {
+	for el := range p.up(el) {
+		if p.root(el) {
+			break
+		}
 		if p.Els[el].stands() {
 			return p.Els[el].box.right()
 		}
@@ -116,7 +121,10 @@ func (p *page) edge(el int) float64 {
 func (p *page) cutAround(t text, holds int, font float64) (why string, by int) {
 	placed := false // by itself: where it is may be meant
 	tries := 8      // no page has more boxes that cut it, one in the other
-	for el := holds; el >= 0 && !p.closes(el) && tries > 0; el = p.Els[el].Parent {
+	for el := range p.up(holds) {
+		if p.closes(el) || tries == 0 {
+			break
+		}
 		e := p.Els[el]
 		why := p.crosses(t, e, font)
 		if el != holds && p.counts(why, holds, el, placed) {
@@ -161,7 +169,10 @@ func (p *page) crosses(t text, e element, font float64) string {
 // its side: with one as wide before that is all in it, or more after.
 func (p *page) peeks(holds, el int) bool {
 	side := p.Els[el].box.right()
-	for i := holds; i > el; i = p.Els[i].Parent {
+	for i := range p.up(holds) {
+		if i == el {
+			break
+		}
 		e := p.Els[i]
 		if e.box.right() <= side || !rows(p.Els[e.Parent].look.Display) {
 			continue
@@ -275,12 +286,16 @@ func (j *judge) cover(el int, under []int) (by int, there bool) {
 // deck says whether el is in a card of a pile by is another card of.
 func (p *page) deck(el, by int) bool {
 	b := p.Els[by]
-	for ; el >= 0 && p.Els[el].Parent != b.Parent; el = p.Els[el].Parent {
+	for x := range p.up(el) {
+		if a := p.Els[x]; a.Parent == b.Parent {
+			return a.piled(b)
+		}
 	}
-	if el < 0 {
-		return false
-	}
-	a := p.Els[el]
+	return false
+}
+
+// piled says whether two elements are laid one on the other, of one size.
+func (a element) piled(b element) bool {
 	return a.look.Place == "absolute" && b.look.Place == "absolute" && math.Abs(a.box[2]-b.box[2]) < 2 && math.Abs(a.box[3]-b.box[3]) < 2
 }
 

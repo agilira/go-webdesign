@@ -176,6 +176,9 @@
     return new DOMMatrix([all.a, all.b, all.c, all.d, (b.left + b.right) / 2 - at.x, (b.top + b.bottom) / 2 - at.y]);
   };
 
+  // a shape with no ink is there to be clicked, or to keep room
+  const laysInk = (paint, opacity) => paint !== "none" && colour(paint)[3] * opacity > 0;
+
   // weight is where the drawing of an icon is, and where its weight is, by
   // asking its shapes: no pixel is read. Nothing when it has none.
   const weight = (svg, until) => {
@@ -183,8 +186,8 @@
     const turned = turn(svg);
     let lost = false;
     const shapes = [...svg.querySelectorAll("path,circle,rect,line,polygon,polyline,ellipse")].slice(0, 20).flatMap((p) => {
-      const s = style(p), is = p.getScreenCTM(), fill = s.fill !== "none", stroke = s.stroke !== "none";
-      if (!is || Math.abs(is.a * is.d - is.b * is.c) < 1e-9 || !(fill || stroke) || !visible(p) || closest(p, "defs,clipPath,mask,symbol")) return [];
+      const s = style(p), is = p.getScreenCTM(), fill = laysInk(s.fill, s.fillOpacity), stroke = laysInk(s.stroke, s.strokeOpacity);
+      if (!is || Math.abs(is.a * is.d - is.b * is.c) < 1e-9 || !(fill || stroke) || !shows(p) || closest(p, "defs,clipPath,mask,symbol")) return [];
       const dash = stroke && !none(s.strokeDasharray) ? s.strokeDasharray.split(",").reduce((all, x) => all + parseFloat(x), 0) : 0;
       const seen = laid(p, is, turned);
       lost ||= !seen || (dash > 0 && p.getTotalLength() / dash > 500); // dashes without end take as long

@@ -118,7 +118,7 @@ func (j *judge) first(out func(box) bool) int {
 // the page: it is cut there, or scrolls by itself. What is absolute is not
 // held by what is static.
 func (j *judge) holdsWide(el int, absolute bool) bool {
-	for ; el >= 0; el = j.Els[el].Parent {
+	for el := range j.up(el) {
 		e := j.Els[el]
 		if absolute && e.look.Place == "static" && e.look.Frames == 0 {
 			continue

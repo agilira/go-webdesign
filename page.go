@@ -10,6 +10,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	stderrors "errors"
+	"iter"
 	"math"
 	"slices"
 
@@ -346,6 +347,15 @@ func (e *element) inherit(before []element) {
 	e.mixed = e.look.Mixed || in.mixed
 	e.moving = e.Moving || in.moving
 	e.floats = e.look.Place == "fixed" || e.look.Place == "sticky" || e.Moving || in.floats
+}
+
+// up gives el and all it is in, from the inside out. Every walk goes by it:
+// where it ends is said once.
+func (p *page) up(el int) iter.Seq[int] {
+	return func(yield func(int) bool) {
+		for ; el >= 0 && yield(el); el = p.Els[el].Parent {
+		}
+	}
 }
 
 // number gives elements the order of their file, all that one holds right

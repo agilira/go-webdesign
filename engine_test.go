@@ -232,7 +232,7 @@ func book(t *testing.T, pages []drawn) string {
 	var b strings.Builder
 	b.WriteString(`<!doctype html><meta charset=utf-8><textarea id=all hidden></textarea><script>const got={};onmessage=e=>{got[e.data[0]]=e.data[1];if(Object.keys(got).length===` + fmt.Sprint(len(pages)) + `){const t=document.createElement("textarea");t.id="measured";t.textContent=JSON.stringify(got);document.body.replaceChildren(t)}}</script>`)
 	for i, p := range pages {
-		page := fmt.Sprintf(`<!doctype html><meta charset=utf-8><script>{const measure=%s,errors=[],roots=()=>{const o=[document];for(const r of o)for(const e of(r===document?Document:DocumentFragment).prototype.querySelectorAll.call(r,"*"))if(e.shadowRoot instanceof ShadowRoot)o.push(e.shadowRoot);return o};addEventListener("error",e=>{if(e.message)errors.push(e.message)});addEventListener("load",()=>setTimeout(async()=>{let r;try{await measure.ready(roots());r=measure({roots:roots(),errors})}catch(e){r="failed: "+e+" "+e.stack}parent.postMessage([%d,r],"*")},150))}</script>`, Script(), i)
+		page := fmt.Sprintf(`<!doctype html><meta charset=utf-8><script>{const measure=%s,errors=[],roots=()=>{const o=[document];for(const r of o)for(const e of(r===document?Document:DocumentFragment).prototype.querySelectorAll.call(r,"*"))if(e.shadowRoot instanceof ShadowRoot)o.push(e.shadowRoot);return o};window.__passing=()=>measure.passing(roots());addEventListener("error",e=>{if(e.message)errors.push(e.message)});addEventListener("load",()=>setTimeout(async()=>{let r;try{await measure.ready(roots());r=measure({roots:roots(),errors})}catch(e){r="failed: "+e+" "+e.stack}parent.postMessage([%d,r],"*")},150))}</script>`, Script(), i)
 		w := 1280
 		if p.narrow {
 			w = 390
@@ -309,6 +309,12 @@ func TestEngines(t *testing.T) {
 	if only := os.Getenv("WEBDESIGN_PAGES"); only != "" { // to try a few while they are written
 		pages = slices.DeleteFunc(pages, func(p drawn) bool { return !regexp.MustCompile(only).MatchString(p.name) })
 	}
+	inEngines(t, pages, checkPage)
+}
+
+// inEngines gives check the measures of each page, by each browser there is.
+func inEngines(t *testing.T, pages []drawn, check func(*testing.T, string, drawn)) {
+	t.Helper()
 	for _, engine := range []struct {
 		name string
 		open func(context.Context, *testing.T, string) string
@@ -330,7 +336,7 @@ func TestEngines(t *testing.T) {
 					t.Fatal(err)
 				}
 				for i, p := range some {
-					t.Run(p.name, func(t *testing.T) { checkPage(t, got[fmt.Sprint(i)], p) })
+					t.Run(p.name, func(t *testing.T) { check(t, got[fmt.Sprint(i)], p) })
 				}
 			}
 		})

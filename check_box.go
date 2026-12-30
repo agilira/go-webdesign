@@ -139,8 +139,11 @@ func (j *judge) rooms() map[int][2]float64 {
 
 // aside says whether el is laid by itself in a button, or is only heard.
 func (p *page) aside(el, in int) bool {
-	for ; el > in; el = p.Els[el].Parent {
-		if e := p.Els[el]; e.look.Place == "absolute" || e.unseen() {
+	for x := range p.up(el) {
+		if x == in {
+			break
+		}
+		if e := p.Els[x]; e.look.Place == "absolute" || e.unseen() {
 			return true
 		}
 	}
@@ -158,7 +161,7 @@ func room(b box, in []box) [2]float64 {
 // button is the control el is in, -1 for none, or for a link in a sentence
 // or a field, whose room is the browser's.
 func (j *judge) button(el int) int {
-	for ; el >= 0; el = j.Els[el].Parent {
+	for el := range j.up(el) {
 		if e := j.Els[el]; e.Control {
 			if e.Sentence || e.Tag == "select" || e.Tag == "input" || e.Tag == "textarea" {
 				return -1
