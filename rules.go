@@ -1,0 +1,120 @@
+// rules.go: the rules, and what each says to do
+//
+// The measures behind button-padding, text-covered and content-hidden begin
+// from those of Impeccable (Copyright Paul Bakaus, Apache License 2.0),
+// written anew and changed: see NOTICE.
+//
+// Copyright (c) 2026 AGILira - A. Giordano
+// SPDX-License-Identifier: Apache-2.0
+
+package webdesign
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+)
+
+type rule struct {
+	id    string
+	level Level
+	fix   string
+	check func(*judge, rule)
+}
+
+// rules in the order they are told, within a level.
+var rules = []rule{
+	{"script-error", Broken, "correct the script: what comes after the error does not run.", (*judge).scriptErrors},
+	{"content-hidden", Broken, "show the text without waiting for a script: opacity 1 and visibility visible at rest, the animation only adding to it.", (*judge).contentHidden},
+	{"image-missing", Broken, "give the picture a file that is there, or take it away.", images(imageMissing)},
+	{"image-distorted", Broken, "set height: auto on the picture: a height attribute, or a row, stretches it. If it has to fill a box, object-fit: cover. Do not make the picture again.", images(imageDistorted)},
+	{"image-cropped", Flaw, "if the tag has a height attribute, set height: auto. Otherwise make its box nearer to the picture's shape, only if what matters in it is not seen. Do not make the picture again.", images(imageCropped)},
+	{"page-too-wide", Broken, "make it fit: max-width: 100% and box-sizing: border-box; columns of minmax(0, 1fr) in a grid; overflow-wrap: anywhere for a long word; overflow-x: auto around code or a table; overflow: clip on what holds an ornament.", (*judge).pageTooWide},
+	{"text-cut", Broken, "let the box grow with its text: no fixed height or width, white-space: normal, overflow-wrap: break-word.", (*judge).textCut},
+	{"text-overlap", Broken, "give each text its own place: they are drawn in the same one.", (*judge).textOverlap},
+	{"text-covered", Broken, "move the text or what is over it, so that all of it is seen.", (*judge).textCovered},
+	{"low-contrast", Broken, darker, (*judge).lowContrast},
+	{"button-padding", Broken, "set padding-inline: 16px on the element itself, where another rule may win, and no fixed width.", (*judge).buttonPadding},
+	{"icon-off-centre", Broken, "centre the icon in its box: display: inline-flex; align-items: center; justify-content: center; padding: 0, and no margin or padding around the icon.", (*judge).iconOffCentre},
+	{"target-small", Flaw, "display: inline-block; min-width: 24px; min-height: 24px, or set it further from the next.", (*judge).targetSmall},
+}
+
+// what makes a text easier to read
+const (
+	darker  = "make the text darker."
+	lighter = "make the text lighter."
+	deeper  = "make what is behind the text darker, or the text dark."
+	fuller  = "raise the opacity of the text, or of what holds it."
+)
+
+func (j *judge) scriptErrors(r rule) {
+	for _, e := range j.Errors[:min(len(j.Errors), 6)] {
+		if strings.HasPrefix(e, "ResizeObserver loop") { // the browser's own, and harmless
+			continue
+		}
+		j.found(r, hit{el: -1, words: e, what: "is an error of the page's scripts"})
+	}
+}
+
+// contentHidden is for texts that wait for a script or a scroll that does
+// not come: a third of the page, and more than a sentence.
+func (j *judge) contentHidden(r rule) {
+	if j.Hidden < 150 || j.Hidden*10 <= j.All*3 {
+		return
+	}
+	j.found(r, hit{el: j.Veil, what: fmt.Sprintf("%d of the %d letters of the page are never shown: this is the first part that is not", j.Hidden, j.All)})
+}
+
+// pageTooWide tells the first element that goes past the window while what
+// holds it does not, or else what is painted by one, or a text.
+func (j *judge) pageTooWide(r rule) {
+	if !j.Side || j.Wide <= j.Width+1 {
+		return
+	}
+	el, by := j.wide()
+	h := hit{el: el, what: fmt.Sprintf("the page is %.0f px wide in a window of %.0f, and one has to scroll sideways%s", j.Wide, j.Width, by)}
+	if el >= 0 {
+		h.words = j.Els[el].Words
+	}
+	j.found(r, h)
+}
+
+func (j *judge) wide() (el int, by string) {
+	out := func(b box) bool { return b.right() > j.Width+1 }
+	left := func(b box) bool { return b[0] < -1 } // where one reads the other way
+	for _, past := range []func(box) bool{out, left} {
+		if el := j.first(past); el >= 0 {
+			return el, ": this goes past its side"
+		}
+	}
+	free := func(el int, boxes []box) bool { return slices.ContainsFunc(boxes, out) && !j.holdsWide(el) }
+	for i, e := range j.Els {
+		if free(i, e.extras) {
+			return i, ": the ::before or ::after of this goes past its side"
+		}
+	}
+	for _, t := range j.Texts {
+		if free(t.El, t.boxes) {
+			return t.El, ": the words of this go past its side"
+		}
+	}
+	return -1, ""
+}
+
+// first is the first element that is out, when what holds it is not.
+func (j *judge) first(out func(box) bool) int {
+	return slices.IndexFunc(j.Els, func(e element) bool {
+		return e.Parent >= 0 && out(e.box) && !out(j.Els[e.Parent].box) && !j.holdsWide(e.Parent)
+	})
+}
+
+// holdsWide says whether what is in el, or in what el is in, does not widen
+// the page: it is cut there, or scrolls by itself.
+func (j *judge) holdsWide(el int) bool {
+	for ; el >= 0; el = j.Els[el].Parent {
+		if e := j.Els[el]; e.Tag != "body" && e.Tag != "html" && (e.look.FlowX != "visible" || e.look.Place == "fixed") {
+			return true
+		}
+	}
+	return false
+}

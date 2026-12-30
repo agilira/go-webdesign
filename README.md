@@ -1,0 +1,57 @@
+# go-webdesign: Find what is wrong with a web page as it is drawn
+### an AGILira library
+
+go-webdesign looks at a page in the browser that shows it and says what anyone would see as a mistake, in words a small language model can act on: what, where in the file, and what to do. It needs no service, no Node and no browser of its own.
+
+```
+- "Prenota ora" has 2 px on its left and 2 on its right between its words and its side (line 29, `<a class="cta" href="#prenota">`). Fix: set padding-inline: 16px on the element itself, where another rule may win, and no fixed width.
+```
+
+## What it finds
+
+| Rule | |
+|---|---|
+| `script-error` | a script of the page that failed |
+| `content-hidden` | text that waits for a script and never shows |
+| `image-missing` `image-distorted` `image-cropped` | pictures that are not there, are stretched, or show less than half when no text is on them |
+| `page-too-wide` | a page that scrolls sideways |
+| `text-cut` `text-overlap` `text-covered` | text that does not fit, or shares its place |
+| `low-contrast` | text hard to read (WCAG 2.2) |
+| `button-padding` `icon-off-centre` `target-small` | buttons without room, icons off their centre, controls too small to hit |
+
+## Quick start
+
+```go
+// The file, with the place of each tag written on it: before anything else
+// is put in the page.
+marked := webdesign.Mark(file)
+
+// In the browser: run webdesign.Script() before any script of the page. It is
+// an expression whose value is a function. Call it once the pictures are there
+// and the page was scrolled through, and take the string it gives.
+measures := browse(marked, webdesign.Script())
+
+report, err := webdesign.Check(measures, webdesign.Options{Source: file})
+if err != nil {
+	return err // errors.GetUserMessage says it to a person
+}
+fmt.Println(report) // "" when there is nothing to say
+```
+
+Some parts show only while they are passed by. Call `passing()`, which the same function has, at each stop of the scroll, and they are not taken for hidden.
+
+It works in WebKit and in Chromium. The two draw letters a few pixels apart, and the rules allow for it.
+
+## A page is not trusted
+
+The script runs where the page does, and a page can answer in its place. Measures are data: their size and number are bounded, every number and index is checked, and a page that lies changes nothing but its own report. Words and tags of the page are cleaned, cut and put between quotes, apart from what to do, which always comes from the rules.
+
+What was not looked at is said: elements past the first 5000, places there was no time for, findings past the first 40, text on a picture or a shade.
+
+## Tests
+
+`make test` draws two hundred pages, good and bad, in the browsers of the computer: Chrome, WebKitGTK on Linux, the system's WebKit on macOS. `make short` opens none.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Pages are drawn by the browsers a system has: WebKitGTK and Chrome on
+  # Linux, the WebKit of the system and Chrome on macOS, Chrome on Windows.
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            engines: chrome,webkit
+          - os: macos-latest
+            engines: chrome,webkit
+          - os: windows-latest
+            engines: chrome
+    env:
+      # an engine that is not found fails here, instead of being left out
+      WEBDESIGN_ENGINES: ${{ matrix.engines }}
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: actions/setup-go@v7
+      with:
+        go-version: stable
+
+    - name: Install WebKitGTK
+      if: runner.os == 'Linux'
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends gir1.2-webkit-6.0 gir1.2-gtk-4.0 python3-gi xvfb xauth
+
+    - name: Test
+      run: go test -v -timeout 10m ./...
+
+  check:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: actions/setup-go@v7
+      with:
+        go-version: stable
+
+    - name: Install the tools
+      run: make tools
+
+    - name: Format, vet, linters, security, race
+      run: make check SHORT=-short
+
+    - name: Fuzz
+      run: make fuzz

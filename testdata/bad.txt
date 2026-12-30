@@ -1,0 +1,92 @@
+### script-error throws at load
+<h1>Titolo</h1><script>document.querySelector("#nope").addEventListener("click",()=>{})</script>
+### script-error syntax
+<h1>Titolo</h1><script>const a = {;</script>
+### script-error in a timer
+<h1>Titolo</h1><script>setTimeout(()=>undefinedFn(),50)</script>
+### content-hidden translate and opacity on sections
+<style>.r{opacity:0;transform:translateY(40px);transition:1s}.r.in{opacity:1}</style><h1>Titolo</h1><section class=r><h2>Chi siamo</h2><p>Una bottega di tre persone che lavora il legno da più di quarant'anni, nello stesso cortile di sempre, con la stessa cura.</p></section><section class=r><p>Una seconda parte lunga quanto la prima, che nessuno vedrà mai perché lo script che la doveva mostrare non c'è più.</p></section>
+### content-hidden visibility
+<h1>Titolo</h1><main style="visibility:hidden"><p>Una bottega di tre persone che lavora il legno da più di quarant'anni, nello stesso cortile di sempre, con la stessa cura di chi ha cominciato, e che ancora oggi apre alle otto.</p></main>
+### content-hidden body opacity 0
+<style>body{opacity:0}</style><h1>Titolo</h1><p>Una bottega di tre persone che lavora il legno da più di quarant'anni, nello stesso cortile di sempre, con la stessa cura di chi ha cominciato, e che ancora oggi apre alle otto.</p>
+### image-missing broken data
+<img alt="Il gelato" width=200 height=100 src="data:image/png;base64,AAAA">
+### image-missing no alt no size
+<p>Foto: <img src="non-esiste.jpg"></p>
+### image-missing empty src
+<img src="" alt="La vetrina" width=300 height=200>
+### image-distorted grid stretch
+<div style="display:grid;grid-template-columns:300px 300px;height:400px"><img data-p=600x400 alt="Banco" style="width:100%;height:100%"><p>Testo</p></div>
+### image-distorted flex column
+<div style="display:flex;width:600px;height:300px"><img data-p=500x500 alt="Banco" style="width:200px"><p>Testo</p></div>
+### image-distorted aspect ratio
+<img data-p=400x600 alt="Ritratto" style="width:200px;aspect-ratio:1">
+### image-distorted small logo
+<img data-p=300x60 alt="Marchio" style="width:60px;height:20px">
+### image-cropped portrait in a strip
+<img data-p=600x900 alt="La squadra" style="width:800px;height:200px;object-fit:cover">
+### image-cropped logo cover
+<img data-p=500x100 alt="Marchio" style="width:80px;height:80px;object-fit:cover">
+### N page-too-wide 100vw and padding
+<style>body{margin:0}</style><section style="width:100vw;padding:24px;background:#eee"><h2>Servizi</h2></section>
+### N page-too-wide long word
+<h1 style="font-size:64px">Accompagnamento professionale</h1>
+### N page-too-wide grid of fixed columns
+<div style="display:grid;grid-template-columns:repeat(3,200px);gap:10px"><div>Uno</div><div>Due</div><div>Tre</div></div>
+### N page-too-wide negative margin row
+<style>body{margin:0}</style><div style="margin:0 -30px;background:#eee">Riga</div>
+### N page-too-wide table
+<table><tr><td style="white-space:nowrap">Assistenza telefonica tutti i giorni</td><td style="white-space:nowrap">Compresa nel prezzo di listino</td></tr></table>
+### N page-too-wide translated ornament
+<div style="width:300px;height:100px;background:#eee;transform:translateX(200px)">Mosso</div>
+### N page-too-wide pre
+<pre>npm install @studio/pagina --save-dev --workspace=sito-del-cliente</pre>
+### text-cut fixed card height
+<div style="width:260px;height:80px;background:#e5e7eb;padding:12px"><p>Un testo troppo lungo per una scheda di altezza fissa, che esce sotto e finisce sopra a quello che viene dopo senza che nessuno se ne accorga.</p></div>
+### text-cut button fixed width
+<button style="width:90px;height:40px;white-space:nowrap;overflow:hidden;padding:0 8px">Richiedi un preventivo</button>
+### text-cut badge overflow
+<span style="display:inline-block;width:40px;background:#b91c1c;color:#fff;white-space:nowrap">Novità in arrivo</span>
+### text-overlap negative margin
+<h2 style="font-size:40px;margin:0">Titolo della sezione</h2><p style="margin:-30px 0 0">Il paragrafo che gli sale sopra per un margine sbagliato</p>
+### text-overlap fixed height section
+<div style="height:40px;width:300px"><p style="margin:0">Un testo lungo che esce dalla sua sezione e che va a finire sotto alla successiva, perché l'altezza è fissa.</p></div><p style="margin:0;width:300px">La sezione che segue comincia troppo presto.</p>
+### text-overlap grid same cell
+<div style="display:grid"><h3 style="grid-area:1/1">Prezzi chiari</h3><h3 style="grid-area:1/1">Tempi certi</h3></div>
+### text-overlap translated
+<p>Prima frase della pagina</p><p style="transform:translateY(-34px)">Seconda frase spostata</p>
+### text-overlap input label
+<div style="position:relative"><input value="Marta Rossi" style="padding:10px;font:inherit"><label style="position:absolute;left:12px;top:11px">Il tuo nome</label></div>
+### text-covered by image
+<div style="position:relative;width:600px"><h2 style="margin:0">Un titolo lungo coperto dalla foto</h2><img data-p=300x200 alt="Foto" style="position:absolute;left:180px;top:-10px;width:300px;height:200px"></div>
+### text-covered by next card
+<div style="width:300px"><p style="margin:0;line-height:24px">Prezzo da concordare insieme</p></div><div style="margin-top:-24px;margin-left:120px;width:300px;height:80px;background:#fde68a;position:relative"></div>
+### low-contrast nested on tint
+<div style="background:#fef9c3;padding:20px"><p style="color:#facc15">Offerta valida fino a domenica</p></div>
+### low-contrast white on orange button
+<a href="#" style="display:inline-block;padding:14px 24px;background:#fbbf24;color:#fff">Prenota ora</a>
+### low-contrast grey on dark
+<div style="background:#111827;padding:20px"><p style="color:#374151">Partita IVA 0123456789</p></div>
+### low-contrast hsl alpha
+<p style="color:hsl(0 0% 0% / .3)">Testo quasi trasparente</p>
+### button-padding inline button in a flex
+<div style="display:flex"><a href="#" style="background:#0f766e;color:#fff;padding:10px 0">Scarica il listino</a></div>
+### button-padding with an icon
+<button style="display:flex;gap:8px;padding:10px 2px;border:0;background:#0f766e;color:#fff"><svg width=16 height=16><circle cx=8 cy=8 r=7 /></svg>Aggiungi</button>
+### icon-off-centre inline baseline
+<div style="width:48px;height:48px;background:#e0e7ff;border-radius:12px"><svg width=24 height=24 viewBox="0 0 24 24"><circle cx=12 cy=12 r=9 /></svg></div>
+### icon-off-centre text align only
+<div style="width:56px;height:56px;background:#e0e7ff;border-radius:50%;text-align:center"><svg width=24 height=24 viewBox="0 0 24 24"><circle cx=12 cy=12 r=9 /></svg></div>
+### icon-off-centre margin
+<a href="#" aria-label=a style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;background:#111;color:#fff;border-radius:50%"><svg style="margin-right:8px" width=20 height=20 viewBox="0 0 24 24" fill=currentColor><circle cx=12 cy=12 r=9 /></svg></a>
+### target-small icons close
+<div style="display:flex;gap:2px"><a href="#" aria-label=a><svg width=14 height=14><circle cx=7 cy=7 r=6 /></svg></a><a href="#" aria-label=b><svg width=14 height=14><circle cx=7 cy=7 r=6 /></svg></a></div>
+### target-small checkbox rows
+<div style="line-height:14px"><input type=checkbox style="margin:0"><br><input type=checkbox style="margin:0"><br><input type=checkbox style="margin:0"></div>
+### target-small plus minus
+<div style="display:flex"><button style="width:16px;height:16px;padding:0">−</button><button style="width:16px;height:16px;padding:0">+</button></div>
+### N page-too-wide static aside ornament (real page 06)
+<style>aside{overflow:hidden;background:#246;color:#fff;padding:20px}aside::after{content:"";position:absolute;right:-80px;width:260px;height:260px;border-radius:50%;border:1px solid #888}</style><aside>Il nostro approccio</aside>
+### N page-too-wide rtl page too wide to the left
+<style>html{direction:rtl}</style><div style="width:600px;background:#eee">نص</div>

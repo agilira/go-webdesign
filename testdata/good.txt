@@ -1,0 +1,294 @@
+### hero overlay image
+<style>.h{position:relative;height:480px;display:grid;place-items:center;color:#fff;text-align:center}.h img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.h::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.5)}.h>div{position:relative;z-index:1}</style><section class=h><img data-p=1600x900 alt="Il ristorante"><div><h1>Cucina di mare</h1><p>Dal 1962 sul porto</p><a href="#" style="display:inline-block;padding:14px 28px;background:#fff;color:#111;border-radius:99px">Prenota un tavolo</a></div></section>
+### hero banner 3x2 photo
+<img data-p=1500x1000 alt="La sala" style="display:block;width:100%;height:400px;object-fit:cover">
+### N hero phone full height
+<style>.h{position:relative;height:640px;display:flex;align-items:end;color:#fff;padding:24px}.h img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}.h div{position:relative}</style><section class=h><img data-p=1600x900 alt="La sala"><div style="background:rgba(0,0,0,.5)"><h1>Vieni a trovarci</h1></div></section>
+### sticky glass header
+<style>body{margin:0}header{position:sticky;top:0;display:flex;gap:24px;padding:16px 32px;background:rgba(255,255,255,.7);backdrop-filter:blur(12px)}header a{color:#111;text-decoration:none}</style><header><a href="#"><b>Studio</b></a><a href="#">Servizi</a><a href="#">Prezzi</a></header><main style="padding:32px;height:1500px"><h1>Titolo della pagina</h1><p>Un paragrafo.</p></main>
+### N fixed glass bar at the bottom
+<style>.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px;background:rgba(255,255,255,.75);backdrop-filter:blur(14px);display:flex;justify-content:space-between;align-items:center}p{font-size:16px;line-height:1.6}</style><h1>Il nostro metodo</h1><p>Ogni progetto comincia da una conversazione lunga, fatta senza fretta, per capire che cosa serve davvero a chi compra e a chi vende. Poi si disegna, si prova, si cambia, finché la pagina non dice una cosa sola e la dice bene. Alla fine si consegna e si resta vicini a chi la usa ogni giorno, con piccoli ritocchi e con numeri chiari. Ogni progetto comincia da una conversazione lunga, fatta senza fretta, per capire che cosa serve davvero a chi compra e a chi vende. Poi si disegna, si prova, si cambia, finché la pagina non dice una cosa sola e la dice bene. Alla fine si consegna e si resta vicini a chi la usa ogni giorno, con piccoli ritocchi e con numeri chiari. Ogni progetto comincia da una conversazione lunga, fatta senza fretta, per capire che cosa serve davvero a chi compra e a chi vende. Poi si disegna, si prova, si cambia, finché la pagina non dice una cosa sola e la dice bene.</p><div class=bar><span>Da 49 euro al mese</span><a href="#" style="background:#123;color:#fff;padding:12px 20px;border-radius:8px">Prova gratis</a></div>
+### pricing table with badge
+<style>.g{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:40px}.c{position:relative;border:1px solid #ddd;border-radius:16px;padding:32px}.b{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:#4338ca;color:#fff;font-size:12px;padding:4px 12px;border-radius:99px;white-space:nowrap}</style><div class=g><div class=c><h3>Base</h3><p><b style="font-size:40px">€9</b>/mese</p><a href="#">Scegli</a></div><div class=c><span class=b>Più scelto</span><h3>Pro</h3><p><b style="font-size:40px">€29</b>/mese</p></div><div class=c><h3>Team</h3><p><b style="font-size:40px">€99</b>/mese</p></div></div>
+### pricing toggle slider before
+<style>.t{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;background:#eee;border-radius:99px;padding:4px}.t::before{content:"";position:absolute;top:4px;left:4px;width:calc(50% - 4px);height:calc(100% - 8px);background:#1e1b4b;border-radius:99px}.t button{position:relative;border:0;background:none;padding:10px 24px;font:inherit;color:#333}.t .on{color:#fff}</style><div class=t><button class=on>Mensile</button><button>Annuale</button></div>
+### outline text
+<body style="background:#0b0b12;color:#fff"><h1 style="font-size:90px;margin:0">Design <span style="color:transparent;-webkit-text-stroke:2px #fff">che resta</span></h1>
+### gradient text
+<h1 style="font-size:60px;background:linear-gradient(90deg,#4f46e5,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent">Cresci con noi <em>ogni giorno</em></h1>
+### gradient text link
+<nav style="display:flex;gap:20px"><a href="#" style="font-weight:700;background:linear-gradient(90deg,#4f46e5,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent">Scopri di più</a></nav>
+### marker highlight link
+<h2><a href="#" style="color:#111;text-decoration:none;background:linear-gradient(transparent 60%,#fde047 60%)">Guida al trasloco</a></h2>
+### media row link card
+<a href="#" style="display:flex;gap:16px;align-items:center;width:340px;background:#f3f4f6;border-radius:12px;overflow:hidden;color:#111;text-decoration:none"><img data-p=200x200 alt="" style="width:80px;height:80px;object-fit:cover"><span>Come scegliere il parquet</span></a>
+### google sign in button
+<button style="display:flex;align-items:center;gap:12px;background:#1a73e8;color:#fff;border:0;padding:1px 16px 1px 1px;height:40px"><span style="background:#fff;padding:9px;display:flex"><svg width=20 height=20 viewBox="0 0 20 20"><circle cx=10 cy=10 r=8 fill="#ea4335"/></svg></span>Accedi con Google</button>
+### button with svg border
+<button style="position:relative;border:0;background:#111;color:#fff;padding:16px 32px"><svg style="position:absolute;inset:0;width:100%;height:100%" fill=none><rect x=1 y=1 width=98% height=95% stroke="#f0f"/></svg>Inizia adesso</button>
+### icon buttons sr-only
+<style>.s{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}button{width:44px;height:44px;border-radius:50%;border:0;background:#1f2937;color:#fff;display:inline-flex;align-items:center;justify-content:center;padding:0}</style><button><svg width=20 height=20 viewBox="0 0 24 24" stroke=currentColor fill=none stroke-width=2><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class=s>Apri</span></button> <button><svg width=20 height=20 viewBox="0 0 24 24" stroke=currentColor fill=none stroke-width=2><path d="M6 6l12 12M18 6L6 18"/></svg><span class=s>Vai</span></button> <button><svg width=20 height=20 viewBox="0 0 24 24" stroke=currentColor fill=none stroke-width=2><path d="M6 6l12 12M18 6L6 18"/></svg><span class=s>Chiudi menu</span></button>
+### faq page with closed answers
+<style>.a{max-height:0;opacity:0;overflow:hidden;transition:.3s}.q{display:block;width:100%;text-align:left;padding:16px 0;background:none;border:0;border-bottom:1px solid #ddd;font:inherit}</style><h1>Domande frequenti</h1><button class=q>Quanto costa una consulenza?</button><div class=a><p>La prima consulenza è gratuita e dura mezz'ora. Dalla seconda in poi il costo è di sessanta euro, con fattura e senza abbonamenti.</p></div><button class=q>Lavorate anche a distanza?</button><div class=a><p>Sì, in tutta Italia: le riunioni si fanno in video e i documenti si firmano da casa, con lo stesso valore di quelli su carta.</p></div><button class=q>Quanto dura un progetto?</button><div class=a><p>Di solito tra le quattro e le otto settimane, secondo quante persone devono approvare i disegni e quanti testi sono già pronti.</p></div>
+### accordion grid rows
+<style>.a{display:grid;grid-template-rows:0fr}.a>div{overflow:hidden}</style><h1>Domande</h1><button>Quanto costa?</button><div class=a><div><p>La prima consulenza è gratuita e dura mezz'ora, poi sessanta euro.</p></div></div><button>Dove siete?</button><div class=a><div><p>In centro, vicino alla stazione, al secondo piano.</p></div></div>
+### details accordion
+<details style="border:1px solid #ddd;padding:16px"><summary>Come funziona la garanzia?</summary><p>Due anni su tutto.</p></details><details open style="border:1px solid #ddd;padding:16px"><summary>Posso restituire?</summary><p>Sì, entro trenta giorni.</p></details>
+### tabs stacked in a grid
+<style>.p{display:grid}.p>section{grid-area:1/1;opacity:0;visibility:hidden}.p>.on{opacity:1;visibility:visible}</style><div role=tablist><button role=tab style="padding:8px 16px">Chi siamo</button><button role=tab style="padding:8px 16px">Come</button></div><div class=p><section class=on><p>Siamo una squadra di sei persone, con base a Torino e clienti in tutta Europa.</p></section><section><p>Prima ascoltiamo, poi disegniamo, poi scriviamo il codice: in quest'ordine, sempre, perché tornare indietro costa molto di più che partire piano.</p></section><section><p>Lavoriamo a prezzo chiuso, deciso prima di cominciare, e il preventivo resta valido per novanta giorni dal momento in cui arriva.</p></section></div>
+### scroll snap row
+<div style="display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;width:700px"><article style="flex:0 0 280px;border:1px solid #ddd;padding:20px">Prima scheda di prova</article><article style="flex:0 0 280px;border:1px solid #ddd;padding:20px">Seconda scheda di prova</article><article style="flex:0 0 280px;border:1px solid #ddd;padding:20px">Terza scheda di prova</article></div>
+### carousel hidden with a peek
+<style>.v{overflow:hidden;width:760px}.r{display:flex;gap:20px;transition:transform .4s}.r article{flex:0 0 300px;background:#f3f4f6;padding:24px;box-sizing:border-box;border-radius:12px}</style><div class=v><div class=r><article><h3>Marta, Torino</h3><p>Hanno rifatto il bagno in nove giorni, puliti e puntuali.</p></article><article><h3>Luca, Milano</h3><p>Prezzo chiaro dall'inizio, nessuna sorpresa alla fine.</p></article><article><h3>Sara, Genova</h3><p>Li ho chiamati per una perdita e sono arrivati in un'ora.</p></article></div></div>
+### marquee
+<style>.m{overflow:hidden;white-space:nowrap}.m div{display:inline-flex;gap:48px;animation:x 20s linear infinite}@keyframes x{to{transform:translateX(-50%)}}</style><div class=m><div><span>Branding</span><span>Siti web</span><span>Fotografia</span><span>Video e montaggio</span><span>Campagne</span><span>Stampa</span><span>Packaging</span><span>Branding</span><span>Siti web</span><span>Fotografia</span><span>Video e montaggio</span><span>Campagne</span><span>Stampa</span><span>Packaging</span></div></div>
+### N logos strip of words, cut by the side
+<style>.m{overflow:hidden;white-space:nowrap;display:flex;gap:32px}</style><div class=m><span>Aurora</span><span>Borealis</span><span>Meridiana</span><span>Settentrione</span><span>Zefiro</span><span>Levante</span></div>
+### read more fade
+<style>.f{position:relative;max-height:130px;overflow:hidden}.f::after{content:"";position:absolute;inset:auto 0 0 0;height:70px;background:linear-gradient(transparent,#fff)}</style><div style="width:400px"><div class=f><p style="line-height:1.5;margin:0">La bottega nasce nel 1962 da un'idea semplice: fare poche cose, farle bene, e farle durare. Da allora tre generazioni hanno lavorato allo stesso banco, con gli stessi attrezzi e con la stessa cura. Oggi continuiamo così, con qualche macchina in più e la stessa voglia di prima di vedere un pezzo finito uscire dalla porta.</p></div><button style="padding:10px 20px">Leggi tutto</button></div>
+### line clamp
+<p style="width:300px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2">Un testo lungo che va su molte righe e che dopo la seconda finisce con i puntini, come in ogni elenco di articoli.</p><div style="width:300px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2"><span>Un testo lungo che va su molte righe e che dopo la seconda finisce con i puntini, come in ogni elenco di articoli.</span></div>
+### floating labels
+<style>.f{position:relative;margin:20px}.f input{padding:22px 12px 8px;border:1px solid #888;font:inherit;width:260px}.f label{position:absolute;left:12px;top:15px;color:#666}.f .up{top:4px;font-size:12px;color:#555}</style><div class=f><input id=a placeholder=" "><label for=a>Il tuo nome</label></div><div class=f><input id=b value="Marta Rossi"><label class=up for=b>Il tuo nome</label></div>
+### avatars overlapping
+<style>.a{display:inline-flex;width:40px;height:40px;border-radius:50%;background:#4338ca;color:#fff;align-items:center;justify-content:center;border:2px solid #fff;margin-left:-12px;font-size:14px}</style><div style="display:flex;padding-left:12px"><span class=a>AG</span><span class=a>MR</span><span class=a>LB</span><span class=a>+12</span></div>
+### breadcrumb and pagination
+<nav style="font-size:14px"><a href="#">Home</a> / <a href="#">Blog</a> / <span>Articolo</span></nav><nav style="display:flex;gap:8px"><a href="#" style="width:36px;height:36px;display:grid;place-items:center;border:1px solid #ccc;border-radius:8px">1</a><a href="#" style="width:36px;height:36px;display:grid;place-items:center;background:#111;color:#fff;border-radius:8px">2</a><a href="#" style="width:36px;height:36px;display:grid;place-items:center;border:1px solid #ccc;border-radius:8px">10</a></nav>
+### footer link columns
+<style>footer{background:#0f172a;color:#cbd5e1;padding:48px;display:grid;grid-template-columns:repeat(3,1fr)}footer a{color:#cbd5e1;text-decoration:none;font-size:14px}ul{list-style:none;padding:0;line-height:1.6;font-size:14px}</style><footer><div><h4>Prodotto</h4><ul><li><a href="#">Funzioni</a></li><li><a href="#">Prezzi</a></li><li><a href="#">Novità</a></li></ul></div><div><h4>Azienda</h4><ul><li><a href="#">Chi siamo</a></li><li><a href="#">Lavora con noi</a></li></ul></div></footer>
+### footer links with gap
+<style>footer{background:#0f172a;color:#cbd5e1;padding:48px}footer a{color:#cbd5e1;text-decoration:none;font-size:14px}ul{list-style:none;padding:0;display:grid;gap:10px}</style><footer><ul><li><a href="#">Funzioni</a></li><li><a href="#">Prezzi</a></li><li><a href="#">Novità</a></li></ul></footer>
+### skip link
+<style>.k{position:absolute;top:-40px;left:0;background:#111;color:#fff;padding:8px 16px}.k:focus{top:0}</style><a class=k href="#m">Salta al contenuto</a><header><a href="#">Logo</a></header><main id=m><h1>Titolo</h1></main>
+### skip link sr-only and focus
+<style>.k:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}</style><a class=k href="#m">Salta al contenuto</a><header style="background:#111;color:#fff;padding:20px"><a href="#" style="color:#fff">Logo</a></header>
+### dark theme color-scheme only
+<style>:root{color-scheme:dark}</style><h1>Notte</h1><p>Un paragrafo letto di notte.</p>
+### dark by fixed before
+<style>body{color:#fff;margin:0;padding:40px}body::before{content:"";position:fixed;inset:0;background:#0b1020;z-index:-1}</style><h1>Notte fonda</h1><p>Un paragrafo letto di notte.</p>
+### oklch and color-mix
+<style>:root{--b:oklch(45% .2 270)}.c{background:color-mix(in oklab,var(--b) 12%,white);color:color-mix(in oklab,var(--b),black 40%);padding:24px}</style><div class=c><h3>Tinta morbida</h3><a href="#" style="display:inline-block;background:var(--b);color:white;padding:12px 20px;border-radius:8px">Contattaci</a></div>
+### web component with shadow
+<x-card><h3>Titolo nella scheda</h3><p>Testo passato da fuori.</p></x-card><script>customElements.define("x-card",class extends HTMLElement{constructor(){super();this.attachShadow({mode:"open"}).innerHTML='<style>:host{display:block}div{background:#111827;color:#fff;padding:24px;border-radius:12px}button{padding:10px 20px;background:#fff;border:0;color:#111}</style><div><slot></slot><button>Apri la scheda</button></div>'}})</script>
+### web component of inline host
+<x-pill>Novità</x-pill> <x-pill>In offerta</x-pill><script>customElements.define("x-pill",class extends HTMLElement{constructor(){super();this.attachShadow({mode:"open"}).innerHTML='<style>span{background:#111827;color:#fff;padding:6px 14px;border-radius:99px}</style><span><slot></slot></span>'}})</script>
+### rtl
+<div dir=rtl lang=ar><h1>مرحبا بكم في مطعمنا</h1><p>نقدم أفضل الأطباق البحرية منذ عام 1962</p><a href="#" style="display:inline-block;padding:12px 24px;background:#111;color:#fff">احجز الآن</a></div>
+### cjk with ruby
+<div lang=ja><h1>海の料理</h1><p><ruby>東京<rt>とうきょう</rt></ruby>の<ruby>魚<rt>さかな</rt></ruby>市場から毎朝届く。</p><button style="padding:10px 20px">予約する</button></div>
+### vertical text
+<div style="display:flex;gap:24px"><span style="writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.2em;font-size:12px">DAL 1962</span><div><h1>Bottega Rinaldi</h1><p>Scarpe fatte a mano.</p></div></div>
+### vertical side tab
+<button style="position:fixed;right:0;top:200px;writing-mode:vertical-rl;background:#111;color:#fff;border:0;padding:16px 8px">Scrivici</button><h1>Titolo</h1>
+### table that scrolls
+<div style="overflow-x:auto;width:360px"><table style="border-collapse:collapse;white-space:nowrap"><tr><th style="position:sticky;left:0;background:#fff">Piano</th><th style="padding:8px 24px">Utenti</th><th style="padding:8px 24px">Spazio</th><th style="padding:8px 24px">Assistenza</th></tr><tr><td style="position:sticky;left:0;background:#fff">Base</td><td>5</td><td>10 GB</td><td>Per posta, entro due giorni</td></tr></table></div>
+### negative margin card on hero
+<div style="background:#1e3a8a;height:220px;color:#fff;padding:32px"><h1>I nostri servizi</h1></div><div style="margin:-60px auto 0;width:600px;background:#fff;box-shadow:0 10px 30px #0003;padding:32px;position:relative"><h2>Consulenza</h2><p>Un testo breve.</p></div>
+### decorative step numbers
+<style>.s{position:relative;padding:40px 0 0 30px}.n{position:absolute;top:0;left:0;font-size:90px;line-height:1;font-weight:800;color:#eef2ff}.s h3{position:relative;margin:20px 0}</style><div class=s><span class=n>01</span><h3>Ascoltiamo il cliente</h3><p style="position:relative">Una chiamata di mezz'ora.</p></div>
+### step numbers above
+<div><span style="font-size:64px;font-weight:800;color:#e5e7eb;line-height:1">01</span><h3>Ascoltiamo il cliente</h3><p>Una chiamata di mezz'ora.</p></div>
+### corner ribbon
+<style>.c{position:relative;overflow:hidden;width:300px;height:200px;border:1px solid #ddd;padding:24px}.r{position:absolute;top:22px;right:-42px;width:160px;text-align:center;transform:rotate(45deg);background:#b91c1c;color:#fff;font-size:12px;padding:5px 0}</style><div class=c><span class=r>Offerta</span><h3>Poltrona Lina</h3><p>In tessuto.</p></div>
+### round text badge
+<style>.o{position:relative;width:140px;height:140px;margin:30px}.o span{position:absolute;left:50%;top:0;height:70px;transform-origin:0 100%;font-size:14px;font-weight:600}</style><div class=o id=o></div><script>[..."SCOPRI DI PIÙ • SCOPRI DI PIÙ • "].forEach((c,i,a)=>{const s=document.createElement("span");s.textContent=c;s.style.transform=`rotate(${i*360/a.length}deg)`;o.append(s)})</script>
+### video hero
+<div style="position:relative;height:300px;color:#fff"><video muted loop playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#222"></video><h1 style="position:relative;padding:40px">Guarda come lavoriamo</h1></div>
+### picture and srcset
+<picture><source media="(max-width:600px)" srcset="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='400'/%3E"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'/%3E" alt="Lo studio" style="width:100%;height:auto"></picture>
+### svg logos without size
+<div style="display:flex;gap:40px;align-items:center"><img alt="Aurora" height=28 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 30'%3E%3Crect width='120' height='30'/%3E%3C/svg%3E"><img alt="Zefiro" style="width:120px" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' viewBox='0 0 120 30'%3E%3Crect width='120' height='30'/%3E%3C/svg%3E"></div>
+### lightbox closed
+<div id=lb style="position:fixed;inset:0;background:#000c;opacity:0;pointer-events:none"><img id=li alt=""><button>Chiudi</button></div><h1>Galleria</h1><img data-p=600x400 alt="Prima foto" style="width:300px;height:auto">
+### whole card is a link by after
+<style>.c{position:relative;border:1px solid #ddd;padding:20px;width:300px}.c a::after{content:"";position:absolute;inset:0}</style><div class=c><h3><a href="#" style="color:#111">Guida ai mutui</a></h3><p style="color:#555">Tutto quello che serve sapere.</p></div>
+### emoji and icon buttons
+<button style="width:44px;height:44px;border:0;border-radius:50%;background:#eee;font-size:20px" aria-label="Mi piace">❤️</button><button style="width:44px;height:44px;border:0;border-radius:50%;background:#eee;font-size:20px;padding:0" aria-label="Chiudi">×</button>
+### feather icons in circles
+<style>i{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:12px;background:#eef2ff;color:#4338ca;margin:4px}svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}</style><i><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></i><i><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 9l-5 5-3-3-4 4"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M4 4l7 17 2.5-7.5L21 11z"/></svg></i>
+### chips and tags
+<div style="display:flex;gap:8px"><a href="#" style="background:#e0e7ff;color:#3730a3;padding:2px 10px;border-radius:99px;font-size:12px">Design</a><a href="#" style="background:#e0e7ff;color:#3730a3;padding:2px 10px;border-radius:99px;font-size:12px">Codice</a></div>
+### big heading tight and hidden
+<h1 style="font-size:96px;line-height:.85;margin:0"><span style="display:block;overflow:hidden">Oggi</span><span style="display:block;overflow:hidden">spingi</span></h1>
+### deep wrappers on dark
+<body style="background:#0a0a0a;color:#fafafa"><script>document.write("<div>".repeat(32)+"<p>Testo chiaro dentro molti involucri</p>"+"</div>".repeat(32))</script>
+### comparison of plans in a table
+<table style="width:100%;border-collapse:collapse"><tr style="background:#f9fafb"><th style="padding:12px">Funzione</th><th>Base</th><th>Pro</th></tr><tr><td style="padding:12px">Esporta</td><td>✓</td><td>✓</td></tr></table>
+### mega menu closed
+<style>nav li{position:relative;list-style:none}.d{position:absolute;opacity:0;visibility:hidden;transform:translateY(8px)}</style><nav><ul><li><a href="#">Prodotti</a><div class=d><a href="#">Uno</a><a href="#">Due</a></div></li></ul></nav>
+### N burger and off canvas
+<body style="margin:0;overflow-x:hidden"><aside style="position:fixed;top:0;right:0;width:280px;height:100%;background:#fff;transform:translateX(100%)"><a href="#">Servizi</a></aside><header style="display:flex;justify-content:space-between;padding:16px"><b>Studio</b><button aria-label=Menu style="border:0;background:none;padding:12px"><span style="display:block;width:20px;height:2px;background:#111"></span></button></header>
+### hover reveal card
+<style>.c{position:relative;width:300px;height:200px}.c div{position:absolute;inset:0;background:#000c;color:#fff;opacity:0;padding:20px}</style><div class=c><img data-p=600x400 alt="Villa" style="width:100%;height:100%;object-fit:cover"><div>Villa sul lago, 2024</div></div>
+### link inline social svg
+<div style="display:flex;gap:12px"><a href="#" aria-label=Instagram><svg width=20 height=20 viewBox="0 0 24 24"><rect x=2 y=2 width=20 height=20 rx=5 /></svg></a><a href="#" aria-label=Facebook><svg width=20 height=20 viewBox="0 0 24 24"><circle cx=12 cy=12 r=10 /></svg></a></div>
+### button group segmented
+<div style="display:inline-flex;border:1px solid #ccc;border-radius:8px;overflow:hidden"><button style="border:0;padding:8px 16px;background:#111;color:#fff">Giorno</button><button style="border:0;padding:8px 16px;background:#fff">Mese</button></div>
+### blockquote with large mark
+<style>blockquote{position:relative;padding:40px;margin:0;font-size:22px}.m{position:absolute;left:10px;top:-10px;font-size:140px;color:#e0e7ff;line-height:1}</style><blockquote><span class=m>“</span>Il lavoro migliore che abbiamo visto in questi anni.</blockquote>
+### toast and chat bubble
+<p>Testo della pagina con qualche parola in più</p><a href="#" aria-label=Chat style="position:fixed;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;background:#16a34a;display:grid;place-items:center;color:#fff"><svg width=28 height=28 viewBox="0 0 24 24" fill=currentColor><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.900-5.700a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.700-7.600 8.4 8.4 0 0 1 3.800-.9h.5a8.5 8.500 0 0 1 8 8z"/></svg></a>
+### rolling button text
+<style>.b{display:inline-block;background:#111;color:#fff;padding:14px 28px;height:20px;line-height:20px;overflow:hidden}.b span{display:block}</style><a class=b href="#"><span>Parliamone</span><span>Parliamone</span></a>
+### nav pill links dark
+<nav style="background:#0f172a;padding:12px;display:flex;gap:4px"><a href="#" style="color:#fff;background:#1e293b;padding:8px 14px;border-radius:8px">Home</a><a href="#" style="color:#94a3b8;padding:8px 14px">Report</a></nav>
+### star rating with half
+<div style="position:relative;display:inline-block;font-size:24px;color:#d1d5db">★★★★★<div style="position:absolute;left:0;top:0;width:80%;overflow:hidden;color:#f59e0b;white-space:nowrap">★★★★★</div></div> <span>4,0 su 5</span>
+### N glass bar at the bottom over lines A
+<style>body{margin:0;padding:16px}.bar{position:fixed;left:0;right:0;bottom:0;padding:0 16px;height:64px;background:rgba(255,255,255,.75);backdrop-filter:blur(14px);display:flex;justify-content:space-between;align-items:center}li{line-height:1.6}</style><h1>Il nostro metodo</h1><script>document.write("<ul>"+"<li>Una riga di elenco con parole</li>".repeat(40)+"</ul>")</script><div class=bar><span>Da 49 euro al mese</span><a href="#" style="background:#123;color:#fff;padding:12px 20px;border-radius:8px">Prova gratis</a></div>
+### page left at the bottom with a glass header
+<style>body{margin:0}header{position:sticky;top:0;display:flex;gap:24px;padding:16px 32px;background:rgba(255,255,255,.7);backdrop-filter:blur(12px)}p{margin:0;padding:0 32px;line-height:1.5}</style><header><b>Studio Aurora</b><span>Servizi e prezzi</span></header><script>document.write("<p>Una riga del testo della pagina, una dopo l'altra</p>".repeat(60));addEventListener("load",()=>scrollTo(0,99999))</script>
+### page left at the bottom with a solid header
+<style>body{margin:0}header{position:sticky;top:0;display:flex;gap:24px;padding:16px 32px;background:#fff}p{margin:0;padding:0 32px;line-height:1.5}</style><header><b>Studio Aurora</b><span>Servizi e prezzi</span></header><script>document.write("<p>Una riga del testo della pagina, una dopo l'altra</p>".repeat(60));addEventListener("load",()=>scrollTo(0,99999))</script>
+### page left at the bottom with a white header on dark
+<style>body{margin:0}header{position:fixed;top:0;left:0;right:0;color:#fff;padding:16px 32px}section{background:#111;height:500px}p{margin:0;padding:0 32px;line-height:1.5}</style><header><b>Studio Aurora</b></header><section></section><script>document.write("<p>Una riga del testo della pagina, una dopo l'altra</p>".repeat(60));addEventListener("load",()=>scrollTo(0,99999))</script>
+### rolling text in a wrapper
+<style>.b{display:inline-block;background:#111;color:#fff;padding:14px 28px}.b div{height:20px;line-height:20px;overflow:hidden}.b span{display:block;transition:transform .3s}</style><a class=b href="#"><div><span>Parliamone</span><span>Parliamone</span></div></a>
+### word rotator column
+<style>.w{display:inline-block;height:1.2em;overflow:hidden;vertical-align:bottom;line-height:1.2}.w b{display:block}</style><h1>Facciamo <span class=w><b>siti</b><b>negozi</b><b>campagne</b></span></h1>
+### slides side by side with arrows over
+<style>.v{position:relative;overflow:hidden;width:800px}.r{display:flex}.r>div{flex:0 0 100%;padding:40px 60px;box-sizing:border-box}.v>button{position:absolute;top:40%;width:44px;height:44px;border-radius:50%;border:0;background:#111;color:#fff}</style><div class=v><div class=r><div><p>Hanno capito subito che cosa ci serviva e lo hanno fatto senza giri di parole, in tre settimane.</p></div><div><p>Seconda testimonianza di un altro cliente contento.</p></div></div><button style="left:4px" aria-label=Indietro>‹</button><button style="right:4px" aria-label=Avanti>›</button></div>
+### slider with fade slides in grid
+<style>.g{display:grid}.g>figure{grid-area:1/1;margin:0;opacity:0;transition:opacity .5s}.g>.on{opacity:1}</style><h2>Dicono di noi</h2><div class=g><figure class=on><blockquote>Hanno capito subito che cosa ci serviva e lo hanno fatto senza giri di parole.</blockquote></figure><figure><blockquote>Prezzo chiaro dall'inizio alla fine, nessuna sorpresa e un cantiere sempre pulito anche il sabato sera.</blockquote></figure><figure><blockquote>Li consiglio a chiunque debba rifare casa senza perdere il sonno: puntuali, gentili, precisi in ogni cosa.</blockquote></figure></div>
+### dark background on html
+<style>html{background:#0b1020}body{color:#e5e7eb}</style><h1>Titolo chiaro</h1>
+### dark section sibling gradient div
+<style>section{position:relative;color:#fff;padding:60px}.bg{position:absolute;inset:0;background:linear-gradient(135deg,#1e1b4b,#701a75);z-index:-1}section{isolation:isolate}</style><section><div class=bg></div><h2>Pronti a partire?</h2></section>
+### radio pills css only
+<style>.t{display:inline-flex;background:#eee;padding:4px;border-radius:9px}.t input{position:absolute;opacity:0}.t label{padding:8px 16px;border-radius:7px}.t input:checked+label{background:#111;color:#fff}</style><div class=t><input type=radio name=a id=r1 checked><label for=r1>Mese</label><input type=radio name=a id=r2><label for=r2>Anno</label></div>
+### toggle knob on a list by after half
+<style>.t{position:relative;display:inline-flex;background:#eee;border-radius:99px}.t i{position:absolute;inset:4px 50% 4px 4px;background:#111;border-radius:99px}.t button{position:relative;border:0;background:none;padding:10px 24px}.t .on{color:#fff}</style><div class=t><i></i><button class=on>Mensile</button><button>Annuale</button></div>
+### timeline with line before
+<style>ol{position:relative;list-style:none;padding-left:32px}ol::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:2px;background:#ddd}li{margin-bottom:24px}</style><ol><li><b>1962</b><p>Apre la bottega.</p></li><li><b>1990</b><p>Il secondo negozio.</p></li></ol>
+### bento grid
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:16px"><div style="background:#fef3c7;border-radius:24px;padding:32px;overflow:hidden"><h3>Tutto in un posto</h3><p>Ordini, magazzino e clienti.</p><img data-p=800x600 alt="Schermata" style="width:110%;height:auto;margin-bottom:-120px;transform:rotate(-4deg)"></div><div style="background:#111;color:#fff;border-radius:24px;padding:32px"><h3>24/7</h3></div></div>
+### headline with inline image
+<h1 style="font-size:64px">Case <img data-p=300x300 alt="" style="width:120px;height:56px;border-radius:99px;object-fit:cover;vertical-align:middle"> che respirano</h1>
+### avatar photo from a tall portrait
+<img data-p=600x1300 alt="Marta" style="width:64px;height:64px;border-radius:50%;object-fit:cover;object-position:top"> <b>Marta Rossi</b>
+### search field with button
+<form style="display:flex;border:1px solid #888;border-radius:99px;overflow:hidden;width:360px"><input placeholder="Cerca" value="tavolo rovere" style="flex:1;border:0;padding:12px 20px"><button style="border:0;background:#111;color:#fff;padding:0 24px">Cerca</button></form>
+### switch and checkbox list
+<label style="display:flex;gap:8px;align-items:center;margin:4px"><input type=checkbox>Pavimenti</label><label style="display:flex;gap:8px;align-items:center;margin:4px"><input type=checkbox>Infissi</label><button role=switch aria-checked=true aria-label="Avvisi" style="width:44px;height:24px;border-radius:99px;border:0;background:#16a34a;padding:2px;display:flex;justify-content:flex-end"><span style="width:20px;height:20px;border-radius:50%;background:#fff"></span></button>
+### removable chips
+<style>.c{display:inline-flex;align-items:center;gap:4px;background:#e0e7ff;color:#312e81;border-radius:99px;padding:6px 8px 6px 14px;font-size:14px;margin-right:8px}.c button{border:0;background:none;width:24px;height:24px;padding:0}</style><span class=c>Rovere<button aria-label=Togli>×</button></span><span class=c>Noce<button aria-label=Togli>×</button></span>
+### legal links row
+<footer style="display:flex;gap:16px;font-size:13px"><a href="#">Privacy</a><a href="#">Cookie</a><a href="#">Termini</a></footer>
+### svg wave and chart with words
+<svg viewBox="0 0 400 100" style="display:block;width:400px"><path d="M0 50 Q100 0 200 50 T400 50 V100 H0Z" fill="#ddd"/><text x=10 y=60>Vendite</text></svg>
+### code block that scrolls
+<pre style="background:#0f172a;color:#e2e8f0;padding:20px;overflow:auto;width:300px"><code>npm install @studio/pagina --save-dev --workspace=sito</code></pre>
+### slanted section
+<section style="background:#4c1d95;color:#fff;padding:80px 40px;clip-path:polygon(0 0,100% 6%,100% 100%,0 94%)"><h2>Una sezione inclinata</h2></section>
+### mix-blend header
+<style>header{position:fixed;top:0;left:0;right:0;mix-blend-mode:difference;color:#fff;padding:20px}</style><header>Studio</header><h1 style="margin-top:90px">Titolo</h1>
+### notification count on icon
+<button aria-label=Carrello style="position:relative;width:44px;height:44px;border:0;background:#f3f4f6;border-radius:12px"><svg width=20 height=20 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2><path d="M3 3h2l3 12h10l3-8H6"/></svg><span style="position:absolute;top:-6px;right:-6px;background:#dc2626;color:#fff;font-size:11px;min-width:20px;line-height:20px;border-radius:99px;text-align:center">12</span></button>
+### app store badge
+<a href="#" style="display:inline-flex;align-items:center;gap:10px;background:#000;color:#fff;padding:8px 16px;border-radius:10px;text-decoration:none"><svg width=24 height=24 viewBox="0 0 24 24" fill=currentColor><circle cx=12 cy=13 r=9 /></svg><span style="line-height:1.1"><small style="display:block;font-size:10px">Scarica su</small><b style="font-size:18px">App Store</b></span></a>
+### logo link with square mark
+<a href="#" style="display:inline-flex;align-items:center;gap:8px;color:#111;text-decoration:none"><span style="width:32px;height:32px;background:#4338ca;color:#fff;border-radius:8px;display:grid;place-items:center">S</span><b>Studio</b></a>
+### product card link flush picture
+<a href="#" style="display:block;width:260px;background:#f5f5f4;color:#111;text-decoration:none"><img data-p=520x520 alt="Sedia" style="display:block;width:100%"><div style="padding:16px">Sedia Lina<br>€ 189</div></a>
+### link list rows with ground
+<ul style="list-style:none;padding:0;width:400px"><li><a href="#" style="display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid #ddd;color:#111;text-decoration:none"><span>Apertura cantiere</span><span>→</span></a></li></ul>
+### underlined tabs
+<div role=tablist style="display:flex;gap:24px;border-bottom:1px solid #ddd"><button role=tab style="border:0;border-bottom:2px solid #111;background:none;padding:12px 0">Descrizione</button><button role=tab style="border:0;background:none;padding:12px 0">Misure</button></div>
+### underlined tabs on grey
+<div style="background:#f3f4f6;padding:20px"><div role=tablist style="display:flex;gap:24px"><button role=tab style="border:0;border-bottom:2px solid #111;background:transparent;padding:12px 0">Descrizione</button></div></div>
+### icon of a font by before
+<style>.i::before{content:"★";font-size:20px}</style><button class=i aria-label=Preferiti style="width:44px;height:44px;border:0;border-radius:50%;background:#eee"></button>
+### soft hyphen and long word
+<p lang=de style="width:140px;hyphens:manual;background:#eee;padding:8px">Donau&shy;dampf&shy;schiff&shy;fahrt</p>
+### heading letter-spacing tight on a card
+<div style="background:#eee;display:inline-block;padding:0"><h2 style="margin:0;letter-spacing:-.05em;font-size:60px;font-style:italic">Offerta</h2></div>
+### glyph overhang line-height .8 card
+<div style="background:#111;color:#fff;width:500px"><h2 style="margin:0;font-size:110px;line-height:.8">Oggi sì</h2></div>
+### stat with big number and unit
+<div style="background:#f8fafc;padding:24px;width:200px"><span style="font-size:72px;line-height:.9;display:block">98%</span><span>clienti tornati</span></div>
+### cookie notice
+<p>Testo della pagina</p><div style="position:fixed;left:16px;bottom:16px;width:320px;background:#fff;border:1px solid #ddd;border-radius:12px;padding:20px"><p>Usiamo i cookie per capire che cosa leggi.</p><button style="padding:10px 18px;background:#111;color:#fff;border:0">Accetto</button> <button style="padding:10px 18px;background:none;border:1px solid #111">Rifiuto</button></div>
+### quote card overlapping a photo
+<div style="position:relative;width:600px"><img data-p=1200x800 alt="Cucina" style="width:100%;display:block"><div style="position:absolute;left:40px;bottom:-30px;background:#fff;padding:20px;box-shadow:0 8px 20px #0002">“Una casa nuova”</div></div>
+### scrub text spans in parts
+<h1 style="font-size:60px"><span style="display:inline-block">Case</span> <span style="display:inline-block">che</span> <span style="display:inline-block">durano</span></h1>
+### progress bars
+<div style="width:300px;background:#e5e7eb;border-radius:99px"><div style="width:72%;background:#4338ca;color:#fff;border-radius:99px;padding:2px 10px;font-size:12px">72%</div></div>
+### old price struck
+<p><del style="color:#6b7280">€ 49</del> <b>€ 29</b></p>
+### white text with a shadow on a light photo ground colour
+<h2 style="color:#fff;background:#8a9;text-shadow:0 1px 4px #000">Titolo sulla foto</h2>
+### FIX attrs without height auto, height auto
+<style>img{max-width:100%;display:block}</style><div style="width:350px"><img data-p=1024x1024 width=1024 height=1024 alt=Coppetta style="height:auto"></div>
+### phone mockup with a cut list
+<div style="width:260px;height:300px;border:8px solid #111;border-radius:32px;overflow:hidden;padding:16px;box-sizing:border-box;font-size:14px"><b>Le tue spese</b><script>document.write('<div style="padding:12px 0;border-bottom:1px solid #eee">Spesa al mercato</div>'.repeat(9))</script></div>
+### stacked testimonial cards fan
+<style>.s{position:relative;width:320px;height:200px;margin:40px}.s div{position:absolute;inset:0;background:#fff;border:1px solid #ddd;border-radius:16px;padding:24px;box-sizing:border-box}</style><div class=s><div style="transform:rotate(-6deg)">Li richiamerei domani, bravi e puntuali</div><div style="transform:rotate(3deg)">Il bagno nuovo è venuto benissimo</div></div>
+### stacked cards offset
+<style>.s{position:relative;height:260px}.s div{position:absolute;width:320px;height:160px;background:#fff;border:1px solid #ddd;border-radius:16px;padding:20px;box-sizing:border-box}</style><div class=s><div style="left:0;top:0">Ordine 1042 consegnato ieri mattina</div><div style="left:140px;top:14px">Ordine 1043 in viaggio</div></div>
+### compare with fold in words
+<table style="border-collapse:collapse"><tr><td style="padding:8px">H<sub>2</sub>O e m<sup>2</sup></td></tr></table>
+### drop cap
+<style>p::first-letter{font-size:64px;float:left;line-height:.8;padding-right:8px}</style><p style="width:400px">Una bottega di tre persone che lavora il legno da quarant'anni nello stesso cortile, con la stessa cura.</p>
+### split letters
+<h1 style="overflow:hidden;font-size:70px;line-height:1"><script>document.write([..."Artigiani"].map(c=>`<span style="display:inline-block">${c}</span>`).join(""))</script></h1>
+### avatars with photos and plus
+<div style="display:flex"><img data-p=80x80 alt=a style="width:40px;height:40px;border-radius:50%"><img data-p=80x80 alt=b style="width:40px;height:40px;border-radius:50%;margin-left:-12px"><span style="margin-left:8px;align-self:center">Oltre 200 clienti</span></div>
+### ghost button on hero gradient
+<section style="background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;padding:60px"><a href="#" style="display:inline-block;padding:14px 28px;border:1px solid #fff6;color:#fff;border-radius:99px;text-decoration:none">Guarda i lavori</a></section>
+### icon tile with chart and pin
+<style>i{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;background:#dcfce7;margin:4px}svg{width:20px;height:20px;fill:currentColor}</style><i><svg viewBox="0 0 24 24"><path d="M12 2C8 2 5 5 5 9c0 5 7 13 7 13s7-8 7-13c0-4-3-7-7-7z"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M12 21.350l-1.450-1.320C5.400 15.360 2 12.280 2 8.500 2 5.420 4.420 3 7.500 3c1.740 0 3.410.810 4.500 2.090C13.090 3.810 14.760 3 16.500 3 19.580 3 22 5.420 22 8.500c0 3.780-3.400 6.860-8.550 11.540z"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg></i>
+### cta underlined with arrow
+<a href="#" style="display:inline-flex;gap:8px;align-items:center;color:#4338ca;font-weight:600">Scopri <svg width=16 height=16 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+### contact rows icon links
+<style>a{display:flex;gap:10px;color:#111;font-size:14px;line-height:20px}</style><div style="display:grid;gap:12px"><a href="tel:1">011 123456</a><a href="mailto:a">ciao@studio.it</a></div>
+### outline text on dark
+<style>html{background:#0b0b12;color:#fff}</style><h1 style="font-size:90px;margin:0">Design <span style="color:transparent;-webkit-text-stroke:2px #fff">che resta</span></h1>
+### N light section heading 5xl words that fit
+<h1 style="font-size:40px;line-height:1.05;letter-spacing:-.03em">Ristrutturiamo case senza sorprese</h1>
+### hero with overlapping product shot below text
+<section style="position:relative;background:#eef2ff;padding:40px 40px 160px;text-align:center"><h1>Il conto della casa</h1><p>Tutto in una pagina.</p></section><img data-p=1200x700 alt="Schermata" style="display:block;width:700px;height:auto;margin:-120px auto 0;position:relative">
+### two outer borders link button in table
+<table><tr><td>Fattura 12</td><td><a href="#" style="padding:4px 10px;border:1px solid #ccc;border-radius:6px;font-size:12px">Apri</a></td></tr></table>
+### text next to a canvas chart
+<div style="position:relative;width:300px"><canvas width=300 height=120 style="display:block"></canvas><span style="position:absolute;left:8px;top:8px">Vendite</span></div>
+### image chip flush avatar in a pill
+<a href="#" style="display:inline-flex;align-items:center;gap:10px;background:#eee;border-radius:99px;padding-right:16px;color:#111;text-decoration:none"><img data-p=100x100 alt="" style="width:40px;height:40px;border-radius:50%">Marta Rossi</a>
+### rows with left colour rule
+<a href="#" style="display:block;border-left:4px solid #4338ca;padding:8px 0 8px 14px;color:#111;background:#f8f8ff">Nota di rilascio 4.2</a>
+### full width menu row dark drawer
+<nav style="background:#111"><a href="#" style="display:block;background:#1a1a1a;color:#fff;padding:14px 20px;border:1px solid #222">Servizi</a></nav>
+### N short page glass bar phase 0
+<style>body{margin:0;padding:0 16px}.bar{position:fixed;left:0;right:0;bottom:0;padding:0 16px;height:64px;background:rgba(255,255,255,.75);backdrop-filter:blur(14px);display:flex;justify-content:space-between;align-items:center}p{margin:0;line-height:24px}main{padding-top:0px;padding-bottom:80px}</style><main><script>document.write("<p>Una riga di elenco con parole</p>".repeat(32))</script></main><div class=bar><span>Da 49 euro al mese</span><a href="#" style="background:#123;color:#fff;padding:12px 20px;border-radius:8px">Prova gratis</a></div>
+### left at the bottom glass header phase 0
+<style>body{margin:0}header{position:sticky;top:0;display:flex;gap:24px;padding:16px 32px;background:rgba(255,255,255,.7);backdrop-filter:blur(12px)}p{margin:0;padding:0 32px;line-height:24px}main{padding-bottom:0px}</style><header><b>Studio Aurora</b><span>Servizi e prezzi</span></header><main><script>document.write("<p>Una riga del testo della pagina, una dopo l'altra</p>".repeat(60));addEventListener("load",()=>scrollTo(0,99999))</script></main>
+### N short page glass bar phase 6
+<style>body{margin:0;padding:0 16px}.bar{position:fixed;left:0;right:0;bottom:0;padding:0 16px;height:64px;background:rgba(255,255,255,.75);backdrop-filter:blur(14px);display:flex;justify-content:space-between;align-items:center}p{margin:0;line-height:24px}main{padding-top:6px;padding-bottom:80px}</style><main><script>document.write("<p>Una riga di elenco con parole</p>".repeat(32))</script></main><div class=bar><span>Da 49 euro al mese</span><a href="#" style="background:#123;color:#fff;padding:12px 20px;border-radius:8px">Prova gratis</a></div>
+### left at the bottom glass header phase 6
+<style>body{margin:0}header{position:sticky;top:0;display:flex;gap:24px;padding:16px 32px;background:rgba(255,255,255,.7);backdrop-filter:blur(12px)}p{margin:0;padding:0 32px;line-height:24px}main{padding-bottom:6px}</style><header><b>Studio Aurora</b><span>Servizi e prezzi</span></header><main><script>document.write("<p>Una riga del testo della pagina, una dopo l'altra</p>".repeat(60));addEventListener("load",()=>scrollTo(0,99999))</script></main>
+### N short page glass bar phase 12
+<style>body{margin:0;padding:0 16px}.bar{position:fixed;left:0;right:0;bottom:0;padding:0 16px;height:64px;background:rgba(255,255,255,.75);backdrop-filter:blur(14px);display:flex;justify-content:space-between;align-items:center}p{margin:0;line-height:24px}main{padding-top:12px;padding-bottom:80px}</style><main><script>document.write("<p>Una riga di elenco con parole</p>".repeat(32))</script></main><div class=bar><span>Da 49 euro al mese</span><a href="#" style="background:#123;color:#fff;padding:12px 20px;border-radius:8px">Prova gratis</a></div>
+### left at the bottom glass header phase 12
+<style>body{margin:0}header{position:sticky;top:0;display:flex;gap:24px;padding:16px 32px;background:rgba(255,255,255,.7);backdrop-filter:blur(12px)}p{margin:0;padding:0 32px;line-height:24px}main{padding-bottom:12px}</style><header><b>Studio Aurora</b><span>Servizi e prezzi</span></header><main><script>document.write("<p>Una riga del testo della pagina, una dopo l'altra</p>".repeat(60));addEventListener("load",()=>scrollTo(0,99999))</script></main>
+### N short page glass bar phase 18
+<style>body{margin:0;padding:0 16px}.bar{position:fixed;left:0;right:0;bottom:0;padding:0 16px;height:64px;background:rgba(255,255,255,.75);backdrop-filter:blur(14px);display:flex;justify-content:space-between;align-items:center}p{margin:0;line-height:24px}main{padding-top:18px;padding-bottom:80px}</style><main><script>document.write("<p>Una riga di elenco con parole</p>".repeat(32))</script></main><div class=bar><span>Da 49 euro al mese</span><a href="#" style="background:#123;color:#fff;padding:12px 20px;border-radius:8px">Prova gratis</a></div>
+### left at the bottom glass header phase 18
+<style>body{margin:0}header{position:sticky;top:0;display:flex;gap:24px;padding:16px 32px;background:rgba(255,255,255,.7);backdrop-filter:blur(12px)}p{margin:0;padding:0 32px;line-height:24px}main{padding-bottom:18px}</style><header><b>Studio Aurora</b><span>Servizi e prezzi</span></header><main><script>document.write("<p>Una riga del testo della pagina, una dopo l'altra</p>".repeat(60));addEventListener("load",()=>scrollTo(0,99999))</script></main>
+### review stars aria-hidden no overlay
+<p style="color:#f59e0b;font-size:20px">★★★★★</p>
+### dots with 24 apart
+<style>.d{display:flex;gap:16px}.d button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:#111}</style><div class=d><button aria-label=Uno></button><button aria-label=Due></button></div>
+### dots 24 drawn by before
+<style>.d{display:flex}.d button{width:24px;height:24px;border:0;padding:0;background:none;display:grid;place-items:center}.d button::before{content:"";width:10px;height:10px;border-radius:50%;background:#111}</style><div class=d><button aria-label=Uno></button><button aria-label=Due></button></div>
+### N blob: overflow clip on what holds it
+<div style="position:relative;height:200px;overflow:hidden"><div class=blob style="position:absolute;right:-120px;top:0;width:300px;height:200px;background:#fde68a"></div><h2>Titolo</h2></div>
+### N 100vw padding border-box
+<style>body{margin:0}</style><section style="width:100vw;padding:24px;background:#eee;box-sizing:border-box"><h2>Servizi</h2></section>
+### N grid minmax
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px"><div>Uno</div><div>Due</div><div>Tre</div></div>
+### N pre overflow auto
+<pre style="overflow-x:auto">npm install @studio/pagina --save-dev --workspace=sito-del-cliente</pre>
+### hero heading behind a decorative transparent png
+<div style="position:relative;width:700px;height:200px"><h2 style="margin:0;padding-top:40px">Foglie e rami per la tua casa in campagna</h2><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200'%3E%3Ccircle cx='280' cy='20' r='14' fill='green'/%3E%3C/svg%3E" style="position:absolute;left:250px;top:0;pointer-events:none"></div>
+### grain overlay full
+<section style="position:relative;background:#123;color:#fff;padding:40px"><h2>Trama leggera sopra</h2><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200'/%3E" style="position:absolute;inset:0;width:100%;height:100%;opacity:.06;pointer-events:none"></section>
