@@ -292,3 +292,5 @@
 <div style="position:relative;width:700px;height:200px"><h2 style="margin:0;padding-top:40px">Foglie e rami per la tua casa in campagna</h2><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200'%3E%3Ccircle cx='280' cy='20' r='14' fill='green'/%3E%3C/svg%3E" style="position:absolute;left:250px;top:0;pointer-events:none"></div>
 ### grain overlay full
 <section style="position:relative;background:#123;color:#fff;padding:40px"><h2>Trama leggera sopra</h2><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200'/%3E" style="position:absolute;inset:0;width:100%;height:100%;opacity:.06;pointer-events:none"></section>
+### N row of unlike widths that goes on
+<div style="overflow:hidden;white-space:nowrap;display:flex;gap:20px"><span style="flex:0 0 100px">Aurora</span><span style="flex:0 0 90px">Borealis</span><span style="flex:0 0 105px">Meridiana</span><span style="flex:0 0 150px;letter-spacing:4px">Settentrione</span><span style="flex:0 0 80px">Zefiro</span></div>

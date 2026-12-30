@@ -3,9 +3,15 @@ name: CI
 on:
   push:
     branches: [ main ]
+    paths-ignore: [ '**.md', 'changelog/**' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+
+# a new push leaves the run of the one before
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -16,7 +22,7 @@ jobs:
   test:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
@@ -44,12 +50,12 @@ jobs:
         sudo apt-get install -y --no-install-recommends gir1.2-webkit-6.0 gir1.2-gtk-4.0 python3-gi xvfb xauth
 
     - name: Test
-      run: go test -v -timeout 10m ./...
+      run: go test -v -timeout 6m ./...
 
   check:
     name: Checks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 8
     steps:
     - uses: actions/checkout@v7
 

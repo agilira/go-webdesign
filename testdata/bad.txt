@@ -90,3 +90,5 @@
 <style>aside{overflow:hidden;background:#246;color:#fff;padding:20px}aside::after{content:"";position:absolute;right:-80px;width:260px;height:260px;border-radius:50%;border:1px solid #888}</style><aside>Il nostro approccio</aside>
 ### N page-too-wide rtl page too wide to the left
 <style>html{direction:rtl}</style><div style="width:600px;background:#eee">نص</div>
+### N text-cut second column out
+<div style="overflow:hidden;display:flex"><p style="flex:0 0 200px">La prima colonna sta dentro.</p><p style="flex:0 0 420px">La seconda colonna invece finisce fuori dalla pagina e nessuno la legge.</p></div>

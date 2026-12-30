@@ -151,7 +151,7 @@ func (p *page) crosses(t text, e element, font float64) string {
 }
 
 // peeks says whether what holds a text is in a row of el that goes on past
-// its side, with one as wide before that is all in it.
+// its side: with one as wide before that is all in it, or more after.
 func (p *page) peeks(holds, el int) bool {
 	side := p.Els[el].box.right()
 	for i := holds; i > el; i = p.Els[i].Parent {
@@ -159,8 +159,9 @@ func (p *page) peeks(holds, el int) bool {
 		if e.box.right() <= side || !rows(p.Els[e.Parent].look.Display) {
 			continue
 		}
-		if slices.ContainsFunc(p.Els[e.Parent:i], func(x element) bool {
-			return x.Parent == e.Parent && math.Abs(x.box[2]-e.box[2]) < 2 && x.box.right() <= e.box[0]+1
+		if slices.ContainsFunc(p.Els[e.Parent:], func(x element) bool {
+			alike := math.Abs(x.box[2]-e.box[2]) < 2 && x.box.right() <= e.box[0]+1
+			return x.Parent == e.Parent && (alike || x.box[0] >= side)
 		}) {
 			return true
 		}
