@@ -255,6 +255,9 @@ var measuredPages = []facts{
 b
 c</p>`, map[string]string{"texts.0.j": `null`, "texts.1.j": `1`, "texts.2.j": `null`, "texts.3.j": `3`}},
 	{"lines a block ends", `<div style="text-align:justify">a<div>b</div>c<hr>d <i>e</i> f<br><br>g</div>`, map[string]string{"texts.0.j": `4`}},
+	{"a font, corners and a border", `<p style="font-family:'Source Serif 4',serif;border-radius:4px 12px;border-bottom:2px solid red">a</p>`, map[string]string{"look.2.ff": `"Source Serif 4"`, "look.2.rad": `12`, "look.2.bc": `[255,0,0,1]`}},
+	{"corners of a circle, and no border", `<p style="font-family:Arial;border-radius:50%">a</p>`, map[string]string{"look.2.ff": `"Arial"`, "look.2.rad": `10000`, "look.2.bc": `null`}},
+	{"what opens over the page", `<ul role="menu"></ul><dialog open>a</dialog><div role="dialog">b</div><ul>c</ul><div popover role="menu" style="display:block">d</div>`, map[string]string{"els.6.y": `null`, "els.2.y": `1`, "els.3.y": `2`, "els.4.y": `2`, "els.5.y": `null`}},
 	{"lines kept in a part", "<div style='text-align:justify'>a <span style='white-space:pre-line'>b\nc\nd</span></div>", map[string]string{"texts.0.j": `3`, "texts.1.j": `3`}},
 	{"lines with links in boxes", `<p style="text-align:justify">a <a style="display:inline-flex">b</a> c <a style="display:inline-grid">d</a> e</p>`, map[string]string{"texts.0.j": `1`}},
 	{"more lines than are looked at", `<p style="text-align:justify">` + strings.Repeat("a<br>", 2600) + `</p>`, map[string]string{"texts.0.j": `null`}},

@@ -76,6 +76,9 @@ type look struct {
 	Unshown    bool      `json:"s"` // by its visibility
 	Dashed     bool      `json:"dash"`
 	Spaced     float64   `json:"ls"` // px put between letters
+	Family     string    `json:"ff"`
+	Corner     float64   `json:"rad"` // px, of the roundest
+	Edge       []float64 `json:"bc"`  // the colour of its border
 }
 
 type element struct {
@@ -93,6 +96,7 @@ type element struct {
 	Extras   list[extra] `json:"g"` // its ::before and ::after
 	Ornament bool        `json:"o"`
 	Words    string      `json:"w"`
+	Layer    int         `json:"y"` // it opens over the page: 1 a menu, 2 a dialog
 
 	box    box
 	look   *look
@@ -309,14 +313,22 @@ func isColour(c []float64) bool {
 	return len(c) == 4 && fits(0, 255, c[:3]...) && fits(0, 1, c[3])
 }
 
+// bare gives a style with no border one of nothing.
+func (s *look) bare() {
+	if s.Border == nil {
+		s.Border = make([]float64, 4)
+	}
+	if s.Edge == nil {
+		s.Edge = make([]float64, 4)
+	}
+}
+
 func (p *page) checkStyles() error {
 	for i := range p.Styles {
 		s := &p.Styles[i]
-		if s.Border == nil {
-			s.Border = make([]float64, 4)
-		}
-		colours := isColour(s.Ink) && isColour(s.Ground) && s.Shades.valid()
-		if !colours || len(s.Border) != 4 || !fits(0, 1, s.Opacity) || !fits(0, maxNumber, append(s.Border, s.Font, s.Weight, s.LineHeight, math.Abs(s.Spaced))...) {
+		s.bare()
+		colours := isColour(s.Ink) && isColour(s.Ground) && isColour(s.Edge) && s.Shades.valid()
+		if !colours || len(s.Border) != 4 || !fits(0, 1, s.Opacity) || !fits(0, maxNumber, append(s.Border, s.Font, s.Weight, s.LineHeight, s.Corner, math.Abs(s.Spaced))...) {
 			return invalid("style", i)
 		}
 	}
@@ -351,7 +363,7 @@ func (p *page) checkEls() error {
 // place is false for an element that cannot be.
 func (e *element) place(tints []shades) (ok bool) {
 	e.box, ok = toBox(e.RawBox)
-	return ok && e.Tag != "" && e.checkExtras(tints)
+	return ok && e.Tag != "" && e.Layer >= 0 && e.Layer <= aDialog && e.checkExtras(tints)
 }
 
 // inherit is what comes to an element from what it is in, there already.

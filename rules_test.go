@@ -383,7 +383,7 @@ var edges = []edge{
 }
 
 func TestEdges(t *testing.T) {
-	for _, x := range slices.Concat(edges, spaces, shapes, types) {
+	for _, x := range slices.Concat(edges, spaces, shapes, types, parts) {
 		for _, v := range append(slices.Clone(x.wrong), x.right...) {
 			t.Run(fmt.Sprintf("%s: %s %v", x.rule, x.name, v), func(t *testing.T) {
 				p := newPage()
@@ -868,7 +868,7 @@ func covered(p *made, tag string, how styled, more is) {
 }
 
 func TestCases(t *testing.T) {
-	for _, x := range slices.Concat(cases, spaceCases, shapeCases, typeCases) {
+	for _, x := range slices.Concat(cases, spaceCases, shapeCases, typeCases, partCases) {
 		t.Run(x.rule+": "+x.name, func(t *testing.T) {
 			p := newPage()
 			x.draw(p)

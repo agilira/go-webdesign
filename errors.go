@@ -11,6 +11,8 @@ const (
 	// ErrInvalidMeasures is for measures that are not those of measure.js:
 	// a page may answer in its place.
 	ErrInvalidMeasures errors.ErrorCode = "WEBDESIGN_INVALID_MEASURES"
+	// ErrInvalidSystem is for a design system that is not written as it is to be.
+	ErrInvalidSystem errors.ErrorCode = "WEBDESIGN_INVALID_SYSTEM"
 	// ErrTooLarge is for measures past what is read of a page.
 	ErrTooLarge errors.ErrorCode = "WEBDESIGN_TOO_LARGE"
 )

@@ -16,6 +16,7 @@ go-webdesign looks at a page in the browser that shows it and says what anyone w
 | `image-missing` `image-distorted` `image-cropped` | pictures that are not there, are stretched, or show less than half when no text is on them |
 | `page-too-wide` | a page that scrolls sideways |
 | `text-cut` `text-overlap` `text-covered` | text that does not fit, or shares its place |
+| `menu-cut` `photo-faint` `column-short` | a menu cut by the card it opens from, a photo nobody sees under a veil, a page that opens on a title with nothing under it |
 | `low-contrast` | text hard to read (WCAG 2.2) |
 | `text-small` `line-long` `lines-tight` `text-capitals` | text tiring to read: too small, in lines too long or too close, a paragraph all in capitals |
 | `box-padding` `text-at-edge` `cards-at-edge` `title-adrift` | words against the side of their box or of the window, a row of cards that begins at the very side, titles nearer to the text before them than to their own |
@@ -24,6 +25,7 @@ go-webdesign looks at a page in the browser that shows it and says what anyone w
 | `button-wraps` `field-uneven` | a button on two lines, a field and its button of two heights |
 | `letters-apart` `letters-close` `text-justified` | letters too far from each other, or too near, and lines whose spaces are stretched |
 | `title-too-large` `sizes-flat` | a long title that takes most of the window, titles as small as the text |
+| `off-system` | a font, a colour, a size or a corner that is not of your design system, when `Options.System` tells it |
 | `field-small` | a field that makes a phone draw nearer, and stay there |
 | `button-padding` `icon-off-centre` `target-small` | buttons without room, icons off their centre, controls too small to hit |
 
@@ -44,6 +46,17 @@ if err != nil {
 	return err // errors.GetUserMessage says it to a person
 }
 fmt.Println(report) // "" when there is nothing to say
+```
+
+A page made to a design system is checked against it, when `Options` tells it. What is left out of it is not looked at:
+
+```go
+webdesign.Options{Source: file, System: webdesign.System{
+	Fonts:   []string{"Source Serif 4"},
+	Colors:  []string{"#1b1b1b", "#ffffff", "#b3412e"},
+	Sizes:   []float64{14, 16, 20, 32}, // px
+	Corners: []float64{8},              // px
+}}
 ```
 
 Pictures put behind by a style are measured too, once `await ready()`, which the function has, was called just before it: a page does not tell when they are there.

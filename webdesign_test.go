@@ -236,7 +236,7 @@ func TestRandomPages(t *testing.T) {
 	for range 3000 {
 		var els, texts []string
 		for i := range 12 {
-			els = append(els, fmt.Sprintf(`{"t":%q,"p":%d,"r":%d,"b":[%d,%d,%d,%d],"s":%d,"k":%t,"i":%t,"g":[{"b":[0,0,900,900],"p":1,"q":-1}]}`, []string{"a", "img", "svg", "div", "body", "h1", "h2", "p"}[n(8)], n(i+1)-1, n(60)-1, n(1500)-100, n(900), n(400), n(200), n(3), n(2) == 0, n(4) == 0))
+			els = append(els, fmt.Sprintf(`{"t":%q,"p":%d,"r":%d,"b":[%d,%d,%d,%d],"s":%d,"k":%t,"i":%t,"y":%d,"g":[{"b":[0,0,900,900],"p":1,"q":-1}]}`, []string{"a", "img", "svg", "div", "body", "h1", "h2", "p"}[n(8)], n(i+1)-1, n(60)-1, n(1500)-100, n(900), n(400), n(200), n(3), n(2) == 0, n(4) == 0, n(3)))
 		}
 		for range 6 {
 			texts = append(texts, fmt.Sprintf(`{"e":%d,"w":"t","n":%d,"l":true,"b":[[%d,%d,%d,%d]],"u":[[%d,%d,%d]],"r":%d,"m":%d,"c":%d,"j":%d,"z":%d,"v":%t}`, n(12), n(150), n(900), n(900), n(200), n(30), n(12), n(12), n(12), n(9), n(60), n(3), n(3), n(3), n(2) == 0))

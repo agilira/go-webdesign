@@ -43,7 +43,7 @@ type Finding struct {
 	Rule  string
 	Level Level
 	What  string // what is wrong, with its measure
-	Fix   string // what to do, always from the rules
+	Fix   string // what to do, always from the rules, or Options.System
 	Words string // what the element says, or is called
 	Other string // what the other says, of two
 	Line  int    // in Options.Source, 0 not known
@@ -55,6 +55,8 @@ type Finding struct {
 
 	tag []byte // as it is, nil when not found
 	at  int    // where
+
+	each bool // told apart from others of its element
 }
 
 // Place is where a text is, for who has to look at it. Words, Tag and On are
@@ -70,6 +72,7 @@ type Place struct {
 // Options are what is known of a page besides its measures.
 type Options struct {
 	Source []byte // the file, as it was given to Mark
+	System System // what the page is to be made of, when that is known
 }
 
 // Report is what Check found.
@@ -96,13 +99,17 @@ func Check(measures []byte, o Options) (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
+	k, err := o.System.kit()
+	if err != nil {
+		return Report{}, err
+	}
 	r := Report{Left: p.Left, Unseen: p.Unseen}
 	for _, x := range p.Pictures {
 		if x.State == 2 {
 			r.Awaited++
 		}
 	}
-	j := &judge{page: p, report: &r, source: o.Source, places: map[int]Finding{}, tags: sync.OnceValue(func() map[int][]byte { return tagsOf(o.Source) })}
+	j := &judge{page: p, report: &r, source: o.Source, kit: k, places: map[int]Finding{}, tags: sync.OnceValue(func() map[int][]byte { return tagsOf(o.Source) })}
 	for _, rule := range rules {
 		rule.check(j, rule)
 	}
@@ -121,6 +128,8 @@ type judge struct {
 	*page
 	report *Report
 	source []byte
+	kit    kit
+	hazed  map[int]float64       // how opaque what is over an element is, once asked for
 	places map[int]Finding       // the tags of elements, by the byte they say
 	tags   func() map[int][]byte // those of source, read once
 }
@@ -132,6 +141,7 @@ type hit struct {
 	words, other string
 	minor        bool   // less than what the rule is for
 	fix          string // in the place of the rule's
+	each         bool   // an element may be told of more than once
 }
 
 func (j *judge) found(r rule, h hit) {
@@ -139,7 +149,7 @@ func (j *judge) found(r rule, h hit) {
 	if h.el < 0 {
 		most = maxError
 	}
-	f := Finding{Rule: r.id, Level: r.level, Fix: cmp.Or(h.fix, r.fix), What: h.what, Words: clean(h.words, most), Other: clean(h.other, maxWords), Count: 1}
+	f := Finding{Rule: r.id, Level: r.level, Fix: cmp.Or(h.fix, r.fix), What: h.what, Words: clean(h.words, most), Other: clean(h.other, maxWords), Count: 1, each: h.each}
 	if h.minor {
 		f.Level = Flaw
 	}
@@ -166,7 +176,7 @@ func (j *judge) found(r rule, h hit) {
 
 // like says whether two findings are the same thing, met twice.
 func (f Finding) like(x Finding) bool {
-	return f.Rule == x.Rule && f.Tag == x.Tag && (f.Tag != "" || f.Words == x.Words && (f.Words != "" || f.What == x.What))
+	return f.Rule == x.Rule && (!f.each || f.What == x.What) && f.Tag == x.Tag && (f.Tag != "" || f.Words == x.Words && (f.Words != "" || f.What == x.What))
 }
 
 // locate finds the tag of an element in the file.

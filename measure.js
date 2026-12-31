@@ -74,6 +74,7 @@
     return inks.get(c);
   };
   const edge = (s, side) => (s[`border${side}Style`] === "none" || colour(s[`border${side}Color`])[3] < 0.1 ? 0 : round(parseFloat(s[`border${side}Width`])));
+  const border = (s) => { const side = ["Top", "Right", "Bottom", "Left"].find((x) => edge(s, x)); return side && colour(s[`border${side}Color`]); };
   const none = (v) => !v || v === "none" || v === "normal";
   // shades are the colours of what is painted behind, in front first: of each
   // shade those it goes through, and none for one that is not on all of it;
@@ -146,6 +147,9 @@
     t: s.transform !== "none" || !none(s.translate),
     dash: s.borderTopStyle === "dashed" || undefined, // a place to drop a file in
     ls: spaced(s) || undefined,
+    ff: short(/^\s*("[^"]*"|'[^']*'|[^,]*)/.exec(s.fontFamily)[1].replace(/["']/g, ""), 80),
+    rad: Math.max(...["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map((x) => { const r = s[`border${x}Radius`].split(" ")[0]; return r.endsWith("%") ? (parseFloat(r) ? 1e4 : 0) : round(parseFloat(r)); })) || undefined, // of its size is taken for as round as can be
+    bc: border(s),
     s: s.visibility !== "visible" || undefined, // not there to be seen
     };
   };
@@ -364,8 +368,9 @@
       els.push({
         t: tagOf(e).toLowerCase(), p: parent ? id(parent) : -1, r: /^\d{1,9}$/.test(at) ? +at : -1, b: placed(b), s: rows.get(key)[0],
         g: extra.length ? extra : undefined,
-        o: (tagOf(e) === "IMG" && (!e.alt || s.pointerEvents === "none")) || undefined, // an ornament
+        o: (tagOf(e) === "IMG" && (!e.alt || s.pointerEvents === "none" || matches(e, "[aria-hidden=true]"))) || undefined, // an ornament
         k: used || undefined, // used by a click
+        y: matches(e, "[popover]") ? undefined : matches(e, "[role=menu],[role=listbox],[role=tooltip]") ? 1 : matches(e, "[role=dialog],[role=alertdialog],dialog") && !matches(e, ":modal") ? 2 : undefined, // what opens over the page
         i: (used && s.display === "inline" && !!parent && speaks(parent)) || undefined, // in a sentence
         f: (matches(e, field) && attribute(e, "tabindex") !== "-1" && shows(e) && !quiet(e)) || undefined, // written in
         n: (used && matches(e, ":has(br)")) || undefined, // on more lines as written
