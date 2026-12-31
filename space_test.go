@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-const sentence = "Un testo abbastanza lungo da essere letto con calma"
+const sentence = "A text that is long enough to be read with calm"
 
 // card is a grey box of 400 x 200 with a sentence in it, that has so much
 // room on its left, above, on its right and below.
@@ -49,7 +49,7 @@ func cards(p *made, w, h float64) {
 func labelled(p *made, near, size float64) {
 	for i := range 2 {
 		b := at{100, 1000*float64(i) + 280 - near, 80, 20}
-		p.text(p.el(0, "p", b, styled{"f": size}), "Servizi", b)
+		p.text(p.el(0, "p", b, styled{"f": size}), "Service", b)
 	}
 }
 
@@ -65,7 +65,7 @@ func titled(p *made, over, under float64, how ...any) {
 	for i := range 2 {
 		y := 1000 * float64(i)
 		p.text(p.el(0, "p", at{100, y, 600, 100}), sentence+sentence, at{100, y, 600, 100})
-		p.text(p.el(0, "h2", at{100, y + 100 + over, 600, 40}, append([]any{styled{"f": 32}}, how...)...), "Un titolo", at{100, y + 100 + over, 300, 40})
+		p.text(p.el(0, "h2", at{100, y + 100 + over, 600, 40}, append([]any{styled{"f": 32}}, how...)...), "A title", at{100, y + 100 + over, 300, 40})
 		p.text(p.el(0, "p", at{100, y + 140 + over + under, 600, 100}), sentence, at{100, y + 140 + over + under, 600, 100})
 	}
 }
@@ -156,10 +156,7 @@ var spaces = []edge{
 	{"far from its text", "title-adrift", []float64{160}, []float64{161}, func(p *made, v float64) { titled(p, 20, v) }},
 }
 
-var spaceCases = []struct {
-	name, rule, say string
-	draw            func(p *made)
-}{
+var spaceCases = []oneCase{
 	{"says how much", "box-padding", "has 3 px on its left between its words and its side", func(p *made) { card(p, 3, 20, 20, 20) }},
 	{"says the worst", "box-padding", "has 1 px below", func(p *made) {
 		p.text(flat(p, 20, 1), sentence, at{103, 110, 100, 16})
@@ -248,6 +245,14 @@ var spaceCases = []struct {
 	{"in a row that scrolls", "text-at-edge", "", func(p *made) {
 		p.text(p.el(0, "div", at{0, 0, 1280, 200}, styled{"x": "auto"}), sentence, at{0, 50, 500, 20})
 	}},
+	{"on a slide not shown yet", "text-at-edge", "", func(p *made) {
+		row := p.el(p.el(0, "div", at{0, 0, 800, 200}, styled{"x": "hidden", "y": "hidden"}), "div", at{0, 0, 800, 200}, styled{"d": "flex"})
+		p.text(p.el(row, "div", at{0, 0, 800, 200}), sentence, at{100, 50, 600, 20})
+		p.text(p.el(row, "div", at{800, 0, 800, 200}), sentence, at{860, 50, 415, 20})
+	}},
+	{"on the slide shown", "text-at-edge", "begins 5 px from the side of the window", func(p *made) {
+		p.text(p.el(0, "div", at{0, 0, 800, 200}, styled{"x": "hidden", "y": "hidden"}), sentence, at{5, 50, 600, 20})
+	}},
 	{"in what stays", "text-at-edge", "", func(p *made) {
 		p.text(p.el(0, "div", at{0, 0, 1280, 200}, styled{"p": "fixed"}), sentence, at{0, 50, 500, 20})
 	}},
@@ -320,7 +325,7 @@ var spaceCases = []struct {
 			y := 500 * float64(i)
 			in := p.el(0, "div", at{100, y, 600, 160})
 			p.text(p.el(in, "p", at{100, y, 600, 100}), sentence+sentence, at{100, y, 600, 100})
-			p.text(p.el(in, "h4", at{100, y + 110, 600, 20}), "Maria Rossi", at{100, y + 110, 100, 20})
+			p.text(p.el(in, "h4", at{100, y + 110, 600, 20}), "Maria Reeds", at{100, y + 110, 100, 20})
 			p.text(p.el(0, "p", at{100, y + 200, 600, 100}), sentence, at{100, y + 200, 600, 100})
 		}
 	}},
@@ -336,7 +341,7 @@ var spaceCases = []struct {
 		for i := range 2 {
 			y := 500 * float64(i)
 			p.text(p.el(0, "p", at{100, y, 600, 100}), sentence+sentence, at{100, y, 600, 100})
-			p.text(p.el(0, "h2", at{100, y + 132, 600, 40}), "Un titolo", at{100, y + 132, 300, 40})
+			p.text(p.el(0, "h2", at{100, y + 132, 600, 40}), "A title", at{100, y + 132, 300, 40})
 			in := p.el(0, "div", at{100, y + 184, 600, 164})
 			p.text(p.el(in, "p", at{132, y + 216, 500, 100}), sentence, at{132, y + 216, 500, 100})
 		}
@@ -350,7 +355,7 @@ var spaceCases = []struct {
 		between(func(y float64) {
 			for i := range 3 {
 				b := at{100, y + 6 + 28*float64(i), 300, 28}
-				p.text(p.el(0, "li", b), "Una voce", b)
+				p.text(p.el(0, "li", b), "One item", b)
 			}
 		})
 	}},
@@ -363,7 +368,7 @@ var spaceCases = []struct {
 			y := 500 * float64(i)
 			p.text(p.el(0, "p", at{100, y, 600, 100}), sentence+sentence, at{100, y, 600, 100})
 			in := p.el(0, "div", at{100, y + 105, 600, 300}, styled{"b": grey(200)})
-			p.text(p.el(in, "h2", at{120, y + 120, 500, 40}), "Un titolo", at{120, y + 120, 300, 40})
+			p.text(p.el(in, "h2", at{120, y + 120, 500, 40}), "A title", at{120, y + 120, 300, 40})
 			p.text(p.el(in, "p", at{120, y + 220, 500, 100}), sentence, at{120, y + 220, 500, 100})
 		}
 	}},
@@ -437,14 +442,14 @@ var spaceCases = []struct {
 		titled(p, 80, 40)
 		for i := range 2 {
 			b := at{100, 1000*float64(i) + 150, 80, 20}
-			p.text(p.el(0, "p", b), "Servizi", b)
+			p.text(p.el(0, "p", b), "Service", b)
 		}
 	}},
 	{"with a label, and near what is before", "title-adrift", "above", func(p *made) {
 		titled(p, 34, 60)
 		for i := range 2 {
 			b := at{100, 1000*float64(i) + 106, 80, 20}
-			p.text(p.el(0, "p", b), "Servizi", b)
+			p.text(p.el(0, "p", b), "Service", b)
 		}
 	}},
 	{"under a title", "title-adrift", "", func(p *made) {
@@ -458,14 +463,6 @@ var spaceCases = []struct {
 			p.text(p.el(0, "p", b), sentence, b)
 		}
 	}},
-}
-
-func TestSpaces(t *testing.T) {
-	was, wasCases := edges, cases
-	t.Cleanup(func() { edges, cases = was, wasCases })
-	edges, cases = spaces, spaceCases
-	t.Run("edges", TestEdges)
-	t.Run("cases", TestCases)
 }
 
 // Titles, boxes and rows as many as are looked at: each is set against all.

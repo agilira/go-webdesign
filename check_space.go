@@ -173,6 +173,9 @@ func (j *judge) textAtEdge(r rule) {
 			return
 		}
 		b := around(t.boxes)
+		if j.shutOut(t.El, b) {
+			return
+		}
 		left, right := b[0], j.Width-b.right()
 		room, how := left, "begins"
 		if right < left {
@@ -197,6 +200,17 @@ func (p *page) onPage(el int) bool {
 		}
 	}
 	return true
+}
+
+// shutOut says whether a text of el is all outside of what hides what comes
+// out of it, like that of a slide not shown yet.
+func (p *page) shutOut(el int, text box) bool {
+	for x := range p.up(el) {
+		if e := &p.Els[x]; !p.root(x) && hides(e.look.FlowX) && !shares(e.box, text) {
+			return true
+		}
+	}
+	return false
 }
 
 // cardsAtEdge is for rows that scroll sideways, whose first card touches the

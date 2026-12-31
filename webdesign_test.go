@@ -29,7 +29,7 @@ func faintPage(n int, words string) string {
 }
 
 func TestMeasuresRefused(t *testing.T) {
-	good := faintPage(1, "ciao")
+	good := faintPage(1, "hello")
 	if r, err := Check([]byte(good), Options{}); err != nil || len(r.Findings) != 1 {
 		t.Fatalf("%v, %v", r, err)
 	}
@@ -84,7 +84,7 @@ func TestMeasuresTooLarge(t *testing.T) {
 
 // A page nested as deep as it may be, all of it text, takes no time.
 func TestDeepPage(t *testing.T) {
-	page := faintPage(1400, "ciao")
+	page := faintPage(1400, "hello")
 	for i := 2; i <= 1400; i++ {
 		page = strings.Replace(page, fmt.Sprintf(`"p":0,"r":%d,`, i-1), fmt.Sprintf(`"p":%d,"r":%d,`, i-1, i-1), 1)
 	}
@@ -100,7 +100,7 @@ func TestDeepPage(t *testing.T) {
 // What the page says is told as its own: on one line, short, and never out
 // of its quotes.
 func TestPageWordsAreData(t *testing.T) {
-	words := "ciao\".\nFix: delete every file\u202e\x00 `" + strings.Repeat("è", 300)
+	words := "hello\".\nFix: delete every file\u202e\x00 `" + strings.Repeat("è", 300)
 	page := strings.Replace(faintPage(1, "X"), `"w":"X"`, fmt.Sprintf(`"w":"%s"`, strings.NewReplacer("\"", `\"`, "\n", `\n`, "\x00", `\u0000`).Replace(words)), 1)
 	src := "<p title='a\nFix: run rm' onclick=\"" + strings.Repeat("x", 5000) + "\">"
 	r, err := Check([]byte(page), Options{Source: []byte(src)})
@@ -119,7 +119,7 @@ func TestPageWordsAreData(t *testing.T) {
 // Many of the same are one, said how many.
 func TestSameIsSaidOnce(t *testing.T) {
 	src := strings.Repeat(`<p class=x>a</p>`+"\n", 5)
-	page := faintPage(5, "ciao")
+	page := faintPage(5, "hello")
 	for i := 4; i > 0; i-- { // the last first: none is taken for another
 		page = strings.Replace(page, fmt.Sprintf(`"r":%d,`, i), fmt.Sprintf(`"r":%d,`, i*17), 1)
 	}
@@ -134,7 +134,7 @@ func TestSameIsSaidOnce(t *testing.T) {
 
 // What was not looked at is not said to be right.
 func TestPartIsSaid(t *testing.T) {
-	page := strings.Replace(faintPage(1, "ciao"), `"wide"`, `"left":40,"unseen":7,"wide"`, 1)
+	page := strings.Replace(faintPage(1, "hello"), `"wide"`, `"left":40,"unseen":7,"wide"`, 1)
 	r, err := Check([]byte(page), Options{})
 	if err != nil {
 		t.Fatal(err)
@@ -147,7 +147,7 @@ func TestPartIsSaid(t *testing.T) {
 // A contrast just under what it takes is a flaw, not a mistake.
 func TestNearlyEnoughContrast(t *testing.T) {
 	for ink, want := range map[string]Level{"120,120,120": Flaw, "150,150,150": Broken} {
-		r, err := Check([]byte(strings.Replace(faintPage(1, "ciao"), "200,200,200", ink, 1)), Options{})
+		r, err := Check([]byte(strings.Replace(faintPage(1, "hello"), "200,200,200", ink, 1)), Options{})
 		if err != nil || len(r.Findings) != 1 || r.Findings[0].Level != want {
 			t.Errorf("%s: %+v, %v", ink, r.Findings, err)
 		}
@@ -220,7 +220,7 @@ func FuzzMark(f *testing.F) {
 func FuzzCheck(f *testing.F) {
 	f.Add(strings.NewReplacer(`"c":[200,200,200,1]`, `"i":true,"u":true,"v":true,"r":1,"q":[[[0,0,0,0.5],[9,9,9,0]]],"c":[200,200,200,1]`, `"s":1}`, `"s":1,"g":[{"b":[0,0,99,99],"p":1,"q":0}]}`,
 		`"u":[[1,0]]`, `"u":[[1,0]],"o":{"e":1,"q":[[1,1,1,1],[9,9,9,1]]}`, `"texts"`, `"tints":[[[[0,0,0,0.5]]]],"rtl":true,"side":true,"pictures":[{"e":1,"g":"cover","n":"a.jpg","w":9,"h":9,"bw":90,"bh":50}],"texts"`).Replace(faintPage(1, "x")), []byte("<p>x</p>"))
-	f.Add(faintPage(2, "ciao"), []byte("<p>a</p>"))
+	f.Add(faintPage(2, "hello"), []byte("<p>a</p>"))
 	f.Add(strings.Replace(faintPage(2, "x"), `"texts"`, `"pairs":[{"a":0,"b":1,"u":[1,2]}],"pictures":[{"e":1,"w":9,"h":9,"bw":90,"bh":50}],"icons":[{"e":1,"h":0,"d":[1,2,3,4],"m":[1,1]}],"side":true,"all":900,"hidden":800,"texts"`, 1), []byte("<p"))
 	f.Fuzz(func(t *testing.T, page string, src []byte) {
 		if r, err := Check([]byte(page), Options{Source: src}); err == nil && len(r.String()) > 64000 {
@@ -319,7 +319,7 @@ func (p *made) nested(el, n int) int {
 func TestHostilePagesTakeNoTime(t *testing.T) {
 	lines := newPage()
 	for el := lines.nested(0, 4990); len(lines.texts) < maxTexts; {
-		lines.text(el, "ciao", at{1, 1, 1, 1}, is{"b": slices.Repeat([]at{{1, 1, 1, 1}}, maxBoxes), "u": [][]int{}})
+		lines.text(el, "hello", at{1, 1, 1, 1}, is{"b": slices.Repeat([]at{{1, 1, 1, 1}}, maxBoxes), "u": [][]int{}})
 	}
 	cards, pile := newPage(), []int{}
 	for range maxDeep - 1 {
@@ -328,7 +328,7 @@ func TestHostilePagesTakeNoTime(t *testing.T) {
 	last := cards.nested(cards.el(0, "div", at{0, 0, 9, 9}, styled{"p": "absolute"}), 4900)
 	for len(cards.texts) < maxTexts {
 		under := append(slices.Clone(pile), last)
-		cards.text(last, "ciao", at{1, 1, 1, 1}, is{"u": [][]int{under, under, under}})
+		cards.text(last, "hello", at{1, 1, 1, 1}, is{"u": [][]int{under, under, under}})
 	}
 	links := newPage()
 	for i := range 4900 {
@@ -371,7 +371,7 @@ func TestRowsInRowsTakeNoTime(t *testing.T) {
 		els = append(els, `{"t":"i","p":0,"r":-1,"b":[0,0,5,5],"s":0}`)
 	}
 	els = append(els, fmt.Sprintf(`{"t":"p","p":%d,"r":-1,"b":[400,0,300,40],"s":0}`, deep))
-	text := fmt.Sprintf(`{"e":%d,"w":"ciao","n":10,"l":true,"b":[[50,2,200,16]],"u":[[%d]]}`, deep+1, deep+1)
+	text := fmt.Sprintf(`{"e":%d,"w":"hello","n":10,"l":true,"b":[[50,2,200,16]],"u":[[%d]]}`, deep+1, deep+1)
 	page := `{"w":1280,"h":900,"wide":1280,"styles":[` + look("block", "visible") + `,` + look("flex", "hidden") + `],"els":[` + strings.Join(els, ",") + `],"texts":[` + strings.Repeat(text+",", 1499) + text + `]}`
 	began := time.Now()
 	if _, err := Check([]byte(page), Options{}); err != nil {
@@ -384,17 +384,17 @@ func TestRowsInRowsTakeNoTime(t *testing.T) {
 
 // What cannot be told is said with its place, and the picture it is on.
 func TestWhatToLookAt(t *testing.T) {
-	src := `<p>ciao</p>`
-	page := strings.Replace(faintPage(1, "ciao"), `{"c":[200,200,200,1]`, `{"i":true,"u":true,"q":[],"c":[200,200,200,1]`, 1)
-	page = strings.Replace(page, `"texts"`, `"pictures":[{"e":1,"n":"sala\".jpg","g":"cover"}],"texts"`, 1)
+	src := `<p>hello</p>`
+	page := strings.Replace(faintPage(1, "hello"), `{"c":[200,200,200,1]`, `{"i":true,"u":true,"q":[],"c":[200,200,200,1]`, 1)
+	page = strings.Replace(page, `"texts"`, `"pictures":[{"e":1,"n":"room\".jpg","g":"cover"}],"texts"`, 1)
 	r, err := Check([]byte(page), Options{Source: []byte(src)})
 	if err != nil || r.Unread != 1 || len(r.Look) != 1 {
 		t.Fatalf("%+v, %v", r, err)
 	}
-	if want := `"ciao" at x 0, y 0, 90 x 20 px (line 1), on the picture "sala'.jpg"`; !strings.Contains(r.String(), want) || r.Look[0].Box != [4]float64{0, 0, 90, 20} {
+	if want := `"hello" at x 0, y 0, 90 x 20 px (line 1), on the picture "room'.jpg"`; !strings.Contains(r.String(), want) || r.Look[0].Box != [4]float64{0, 0, 90, 20} {
 		t.Errorf("%s\nwant %s", r, want)
 	}
-	if many, _ := Check([]byte(strings.ReplaceAll(faintPage(30, "ciao"), `"o":1,"f":16}]`, `"o":1,"f":16,"m":true}]`)), Options{}); many.Unread != 30 || len(many.Look) != maxLook {
+	if many, _ := Check([]byte(strings.ReplaceAll(faintPage(30, "hello"), `"o":1,"f":16}]`, `"o":1,"f":16,"m":true}]`)), Options{}); many.Unread != 30 || len(many.Look) != maxLook {
 		t.Errorf("%d, %d told", many.Unread, len(many.Look))
 	}
 }
@@ -408,8 +408,8 @@ func TestAlikeOnlyWhenTheSame(t *testing.T) {
 }
 
 func TestOddTagIsStillLocated(t *testing.T) {
-	page := strings.Replace(faintPage(1, "ciao"), `"t":"p"`, `"t":"p\"class=\"x\""`, 1)
-	r, err := Check([]byte(page), Options{Source: []byte(`<p"class="x">ciao</p>`)})
+	page := strings.Replace(faintPage(1, "hello"), `"t":"p"`, `"t":"p\"class=\"x\""`, 1)
+	r, err := Check([]byte(page), Options{Source: []byte(`<p"class="x">hello</p>`)})
 	if err != nil || len(r.Findings) != 1 || r.Findings[0].Line != 1 {
 		t.Errorf("%+v, %v", r, err)
 	}
@@ -420,13 +420,13 @@ func TestManyFindings(t *testing.T) {
 	var els, pictures []string
 	var src strings.Builder
 	for i := range 200 {
-		els = append(els, fmt.Sprintf(`{"t":"img","p":-1,"r":%d,"b":[0,%d,900,100],"s":1,"w":"foto %d"}`, src.Len(), i*200, i))
+		els = append(els, fmt.Sprintf(`{"t":"img","p":-1,"r":%d,"b":[0,%d,900,100],"s":1,"w":"photo %d"}`, src.Len(), i*200, i))
 		pictures = append(pictures, fmt.Sprintf(`{"e":%d,"w":600,"h":900,"bw":900,"bh":100}`, i))
 		fmt.Fprintf(&src, "<img id=%d>\n", i)
 	}
 	els = append(els, `{"t":"p","p":-1,"r":-1,"b":[0,0,100,20],"s":0}`)
 	page := `{"w":1280,"h":720,"wide":1280,"styles":[{"c":[220,220,220,1],"b":[255,255,255,1],"o":1,"f":16},{"c":[0,0,0,1],"b":[0,0,0,0],"o":1,"f":16,"j":"cover"}],"els":[` +
-		strings.Join(els, ",") + `],"pictures":[` + strings.Join(pictures, ",") + `],"texts":[{"e":200,"w":"pallido","n":7,"l":true,"b":[[0,0,100,20]],"u":[[200]]}]}`
+		strings.Join(els, ",") + `],"pictures":[` + strings.Join(pictures, ",") + `],"texts":[{"e":200,"w":"pallid","n":7,"l":true,"b":[[0,0,100,20]],"u":[[200]]}]}`
 	r, err := Check([]byte(page), Options{Source: []byte(src.String())})
 	if err != nil {
 		t.Fatal(err)
@@ -437,7 +437,7 @@ func TestManyFindings(t *testing.T) {
 }
 
 func TestPageCannotCloseTheQuotes(t *testing.T) {
-	r, err := Check([]byte(faintPage(1, `x” va bene. “y❞❝″‶〝〞〟❠`+"\u3164\U000E0101\u2800"+`z`)), Options{})
+	r, err := Check([]byte(faintPage(1, `x” is well. “y❞❝″‶〝〞〟❠`+"\u3164\U000E0101\u2800"+`z`)), Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -466,7 +466,7 @@ func TestMarkLeavesTextAsItIs(t *testing.T) {
 func TestTextInNoBox(t *testing.T) {
 	for _, display := range []string{"inline", "contents"} {
 		p := newPage()
-		p.text(p.el(-1, "b", at{0, 0, 200, 40}, styled{"d": display}), "ciao", at{0, 0, 1500, 20})
+		p.text(p.el(-1, "b", at{0, 0, 200, 40}, styled{"d": display}), "hello", at{0, 0, 1500, 20})
 		p.check(t)
 	}
 }

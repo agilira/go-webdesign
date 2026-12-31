@@ -139,6 +139,8 @@
     k: s.clip !== "auto" || s.clipPath !== "none",
     g: /^circle\(0(px|%)?[ )]|^inset\((5\d|[6-9]\d|100)%\)/.test(s.clipPath) || shut(s) || undefined, // nothing of it is left
     t: s.transform !== "none" || !none(s.translate),
+    dash: s.borderTopStyle === "dashed" || undefined, // a place to drop a file in
+    s: s.visibility !== "visible" || undefined, // not there to be seen
     };
   };
 
@@ -360,9 +362,10 @@
         k: used || undefined, // used by a click
         i: (used && s.display === "inline" && !!parent && speaks(parent)) || undefined, // in a sentence
         f: (matches(e, field) && attribute(e, "tabindex") !== "-1" && shows(e) && !quiet(e)) || undefined, // written in
+        n: (used && matches(e, ":has(br)")) || undefined, // on more lines as written
         x: matches(e, ":disabled,:disabled *,[aria-disabled=true]") || undefined,
         a: moves(e).length > 0 || undefined,
-        w: used || tagOf(e) === "IMG" ? short(attribute(e, "aria-label") || e.alt || (e instanceof HTMLElement ? says(e) : e.textContent) || attribute(e, "title") || nameOf(attribute(e, "src") ?? ""), 40) : undefined,
+        w: used || tagOf(e) === "IMG" ? short(attribute(e, "aria-label") || e.alt || (matches(e, "input[type=submit],input[type=button],input[type=reset]") && e.value) || (e instanceof HTMLElement ? says(e) : e.textContent) || attribute(e, "title") || nameOf(attribute(e, "src") ?? ""), 40) : undefined,
       });
     };
     const write = (e, words, boxes, more) => {

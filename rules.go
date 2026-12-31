@@ -1,8 +1,8 @@
 // rules.go: the rules, and what each says to do
 //
 // The measures behind button-padding, text-covered, content-hidden and the
-// rules on room begin from those of Impeccable (Copyright Paul Bakaus,
-// Apache License 2.0), written anew and changed: see NOTICE.
+// rules on room and shape begin from those of Impeccable (Copyright Paul
+// Bakaus, Apache License 2.0), written anew and changed: see NOTICE.
 //
 // Copyright (c) 2026 AGILira - A. Giordano
 // SPDX-License-Identifier: Apache-2.0
@@ -40,6 +40,14 @@ var rules = []rule{
 	{"text-at-edge", Flaw, "padding-inline: 20px on what holds the text, or on the body.", (*judge).textAtEdge},
 	{"cards-at-edge", Flaw, "padding-inline: 20px and scroll-padding-inline: 20px on the row that scrolls.", (*judge).cardsAtEdge},
 	{"title-adrift", Flaw, "margin-top on the title at least twice the room under it, or less room under it.", (*judge).titleAdrift},
+	{"bars-overlap", Broken, "put both in one bar that stays, or give the second a top as large as the first is tall.", (*judge).barsOverlap},
+	{"page-gap", Flaw, "take away the height or the margin that leaves it empty, or what is empty.", (*judge).pageGap},
+	{"box-empty", Flaw, "put the picture it is for in it, or take it away.", (*judge).boxEmpty},
+	{"title-skipped", Flaw, "", (*judge).titleSkipped},
+	{"cards-nested", Flaw, "take away the border and the ground of the inner one: room, or one line over it, parts it enough.", (*judge).cardsNested},
+	{"text-repeated", Flaw, "say it once, where it helps most.", (*judge).textRepeated},
+	{"button-wraps", Flaw, "white-space: nowrap, and fewer words or more room for it.", (*judge).buttonWraps},
+	{"field-uneven", Flaw, "give both the same height, or align-items: stretch on what holds them.", (*judge).fieldUneven},
 	{"text-small", Flaw, "font-size: 14px, or 12px at the least.", (*judge).textSmall},
 	{"line-long", Flaw, "max-width: 65ch on the text.", (*judge).lineLong},
 	{"lines-tight", Flaw, "line-height: 1.5.", (*judge).linesTight},

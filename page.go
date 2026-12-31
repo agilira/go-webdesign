@@ -73,6 +73,8 @@ type look struct {
 	Shut       bool      `json:"g"` // clipped to nothing
 	Raised     bool      `json:"a"` // a note, or the like, beside larger letters
 	Moved      bool      `json:"t"`
+	Unshown    bool      `json:"s"` // by its visibility
+	Dashed     bool      `json:"dash"`
 }
 
 type element struct {
@@ -84,6 +86,7 @@ type element struct {
 	Control  bool        `json:"k"`
 	Sentence bool        `json:"i"`
 	Writes   bool        `json:"f"` // a field one writes in, or chooses from
+	Lines    bool        `json:"n"` // it is written on more lines
 	Off      bool        `json:"x"`
 	Moving   bool        `json:"a"`
 	Extras   list[extra] `json:"g"` // its ::before and ::after

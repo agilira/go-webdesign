@@ -4,7 +4,7 @@
 go-webdesign looks at a page in the browser that shows it and says what anyone would see as a mistake, in words a small language model can act on: what, where in the file, and what to do. It needs no service, no Node and no browser of its own.
 
 ```
-- "Prenota ora" has 2 px on its left and 2 on its right between its words and its side (line 29, `<a class="cta" href="#prenota">`). Fix: set padding-inline: 16px on the element itself, where another rule may win, and no fixed width.
+- "Book now" has 2 px on its left and 2 on its right between its words and its side (line 29, `<a class="cta" href="#book">`). Fix: set padding-inline: 16px on the element itself, where another rule may win, and no fixed width.
 ```
 
 ## What it finds
@@ -19,6 +19,9 @@ go-webdesign looks at a page in the browser that shows it and says what anyone w
 | `low-contrast` | text hard to read (WCAG 2.2) |
 | `text-small` `line-long` `lines-tight` `text-capitals` | text tiring to read: too small, in lines too long or too close, a paragraph all in capitals |
 | `box-padding` `text-at-edge` `cards-at-edge` `title-adrift` | words against the side of their box or of the window, a row of cards that begins at the very side, titles nearer to the text before them than to their own |
+| `title-skipped` `cards-nested` `text-repeated` | an h4 right after an h2, a card in a card, one thing said three times in a card |
+| `bars-overlap` `page-gap` `box-empty` | two bars that stay one over the other, a stretch of the page with nothing in it, a grey box where a picture was to be |
+| `button-wraps` `field-uneven` | a button on two lines, a field and its button of two heights |
 | `field-small` | a field that makes a phone draw nearer, and stay there |
 | `button-padding` `icon-off-centre` `target-small` | buttons without room, icons off their centre, controls too small to hit |
 
