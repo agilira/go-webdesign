@@ -228,7 +228,7 @@ func (j *judge) textRepeated(r rule) {
 	in := j.panels()
 	ways := map[said][]string{} // the tags and the looks of those that say it
 	for _, t := range j.Texts {
-		if !fits(shortest, longest, float64(t.Letters)) || !worded(t.Words) || j.names(t.El) {
+		if !j.sayable(t) {
 			continue
 		}
 		card, way := in[t.El], fmt.Sprintf("%s.%d", j.Els[t.El].Tag, j.Els[t.El].Style)
@@ -240,6 +240,12 @@ func (j *judge) textRepeated(r rule) {
 			j.found(r, hit{el: t.El, words: t.Words, what: "is said three times in one card"})
 		}
 	}
+}
+
+// sayable says whether a text is one to say once: a few words, which are seen
+// and name nothing.
+func (j *judge) sayable(t text) bool {
+	return fits(shortest, longest, float64(t.Letters)) && worded(t.Words) && !j.names(t.El) && !j.tucked(t.El)
 }
 
 // worded says whether a text is of words alone, with no figure in it.
@@ -263,13 +269,17 @@ func (p *page) names(el int) bool {
 func (j *judge) buttonWraps(r rule) {
 	for _, t := range j.Texts {
 		el := j.button(t.El)
-		if el < 0 || t.Rows < 2 || !t.Read || j.Els[el].Lines || j.Els[el].unseen() || j.Els[el].box[3] > tallButton {
-			continue
-		}
-		if t.whole() <= j.onOneLine(el) {
+		if el >= 0 && j.wraps(t, el) && t.whole() <= j.onOneLine(el) {
 			j.found(r, hit{el: el, words: t.Words, what: fmt.Sprintf("goes on %d lines", t.Rows)})
 		}
 	}
+}
+
+// wraps says whether the words of a control, which are seen, go on a second
+// line by themselves.
+func (j *judge) wraps(t text, el int) bool {
+	e := &j.Els[el]
+	return t.Read && t.Rows > 1 && !e.Lines && e.box[3] <= tallButton && !j.tucked(el) && !j.tucked(t.El)
 }
 
 // onOneLine is how many letters of a control are to be on one line.

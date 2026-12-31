@@ -398,6 +398,8 @@ var pages = []drawn{
 	{name: "a word said three times", body: `<div style="width:400px;padding:24px;background:#eee"><h2>On hold</h2><p><em>On hold</em></p><p>The course is now set <strong>On hold</strong> for you all.</p></div>`, want: []string{"text-repeated"}},
 	{name: "a list of like words", body: `<ul style="width:400px;padding:24px;background:#eee">` + strings.Repeat(`<li>Available</li>`, 6) + `</ul>`},
 	{name: "a button on two lines", body: `<button style="width:110px;padding:8px 16px">Book a new visit</button>`, want: []string{"button-wraps"}, says: "goes on"},
+	{name: "a button with words only heard", body: `<style>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}</style><a href="#a" style="display:inline-block;padding:12px 20px;border:2px solid #222">Keep a seat<span class="sr"> for The first tram, 14 January</span></a>`},
+	{name: "a card with words only heard", body: `<style>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}</style><div style="width:400px;padding:24px;background:#eee"><h2>On hold</h2><p><em>On hold</em></p><p class="sr">On hold</p></div>`},
 	{name: "a button on one line", body: `<button style="padding:8px 16px">Book a new visit</button>`},
 	{name: "a button written on two lines", body: `<button style="padding:8px 16px">Book now<br>your visit</button>`},
 	{name: "a title that is a picture", body: `<h1>Loaf</h1><h2><svg role="img" aria-label="Flours" width="90" height="20"><rect width="90" height="20"/></svg></h2><h3>Hard wheat</h3><p>` + paragraph + `</p>`},
