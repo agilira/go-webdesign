@@ -119,6 +119,11 @@
     const [t, r, b, l] = (clip.match(/-?[\d.]+(?=px)|auto/g) ?? []).map(Number);
     return /absolute|fixed/.test(position) && (b <= t || r <= l);
   };
+  // spaced is the room put between letters: in small capitals it is of use
+  const spaced = (s) => {
+    const by = parseFloat(s.letterSpacing) || 0;
+    return s.fontVariantCaps !== "normal" ? 0 : round(/%$/.test(s.letterSpacing) ? by * parseFloat(s.fontSize) / 100 : by);
+  };
   const looks = (s) => {
     const letters = /^text(, text)*$/.test(s.backgroundClip), image = !bare(s.backgroundImage) && !letters, inner = gloom(s); // what is cut in the letters is behind none
     return {
@@ -140,6 +145,7 @@
     g: /^circle\(0(px|%)?[ )]|^inset\((5\d|[6-9]\d|100)%\)/.test(s.clipPath) || shut(s) || undefined, // nothing of it is left
     t: s.transform !== "none" || !none(s.translate),
     dash: s.borderTopStyle === "dashed" || undefined, // a place to drop a file in
+    ls: spaced(s) || undefined,
     s: s.visibility !== "visible" || undefined, // not there to be seen
     };
   };
@@ -368,10 +374,57 @@
         w: used || tagOf(e) === "IMG" ? short(attribute(e, "aria-label") || e.alt || (matches(e, "input[type=submit],input[type=button],input[type=reset]") && e.value) || (e instanceof HTMLElement ? says(e) : e.textContent) || attribute(e, "title") || nameOf(attribute(e, "src") ?? ""), 40) : undefined,
       });
     };
+    // script is 1 for letters that are to be joined, 2 for those of words with
+    // no space between
+    const script = (words) => {
+      const letters = words.replace(/\P{L}/gu, ""), most = (what) => 2 * many(letters, what) > letters.length;
+      return most(unspaced) ? 2 : most(joined) ? 1 : undefined;
+    };
+    // stretched is whether the spaces of a text make its lines as wide as their
+    // box, and how many of its lines end before: where a block comes, or as
+    // they were written to. It is nothing when words may be cut
+    const stretched = (e, words, s) => {
+      const hyphens = s.hyphens ?? s.webkitHyphens;
+      if (s.textAlign !== "justify" || hyphens === "auto" || (hyphens !== "none" && words.includes("\u00ad"))) return;
+      if (s.wordBreak === "break-all" || (s.wordBreak !== "keep-all" && /\p{sc=Hangul}/u.test(words))) return;
+      let holds = e;
+      for (let i = 0; i < 6 && up(holds) && /^(inline|contents)/.test(style(holds).display); i++) holds = up(holds);
+      return ends(holds);
+    };
+    const endings = new Map(); // asked once: many may be in the same
+    const ends = (holds) => {
+      if (endings.has(holds)) return endings.get(holds);
+      let all = 0, open = false, left = 5000;
+      const end = () => { if (open) all++; open = false; };
+      const walk = (e, deep) => {
+        const kept = /^(pre|break)/.test(style(e).whiteSpace);
+        for (const n of nodesOf(e)) {
+          if (left-- < 0) return;
+          if (n.nodeType === 3) {
+            if (!n.data.trim()) continue;
+            if (kept) all += many(n.data.trim(), /\n/g);
+            open = true;
+          } else if (n.nodeType === 1) {
+            const { display } = style(n);
+            if (tagOf(n) === "BR") end();
+            else if (/^(inline|contents)/.test(display) && deep < 40) walk(n, deep + 1);
+            else if (display !== "none") end();
+          }
+        }
+      };
+      walk(holds, 0);
+      end();
+      const told = left < 0 || !all ? undefined : all; // of too many to look at, nothing
+      endings.set(holds, told);
+      return told;
+    };
+    // tall says whether most of a text is capitals and figures, that are as tall:
+    // they are read one by one, and take some room
+    const tall = (words) => 2 * many(words, /[\p{Lu}\p{Nd}]/gu) > many(words, /[\p{L}\p{Nd}]/gu) || undefined;
     const write = (e, words, boxes, more) => {
       if (texts.length >= most.texts) return void said.unseen++;
       wrote.push(words);
-      texts.push({ e: ids.get(e), w: short(words, 40), n: count(words), l: /[\p{L}\p{N}]/u.test(words), b: boxes.slice(0, most.boxes), u: [], ...more });
+      texts.push({ e: ids.get(e), w: short(words, 40), n: count(words), c: script(words), l: /[\p{L}\p{N}]/u.test(words), b: boxes.slice(0, most.boxes), u: [], ...more });
     };
     // same says whether something seen is in the place of e, or next to it in
     // the same one: a tab, a slide, of which e is another
@@ -397,6 +450,8 @@
       }
       return top;
     };
+    const unspaced = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmer}\p{sc=Myanmar}\p{sc=Tibetan}]/gu;
+    const joined = /[\p{sc=Arabic}\p{sc=Syriac}\p{sc=Mongolian}\p{sc=Nko}]/gu;
     const squares = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/gu;
     // set is how a text of more lines is set: how many they are, how many
     // letters the longest holds, and whether they are as wide as tall; not of
@@ -493,7 +548,7 @@
       const small = parts.some((x) => !x.t.k && /[\p{Lu}\p{Ll}]/u.test(x.word)), k = small ? undefined : parts.reduce((sum, x) => sum + (x.t.k ?? 0), 0);
       all.m = Math.max(...filled(parts));
       for (const { t } of parts) { delete t.r; delete t.k; }
-      Object.assign(parts[0].t, all, { k, g: id(holds), a: count(words) });
+      Object.assign(parts[0].t, all, { k, v: tall(words), c: script(words), g: id(holds), a: count(words) });
     };
     // plainly is whether a box is only there to hold a line: nothing of its own
     // is seen, and it is not an item, a cell, or code
@@ -590,7 +645,7 @@
       const all = words.flatMap((w) => { range.selectNodeContents(w); return [...range.getClientRects()]; }), boxes = all.filter((b) => b.width > 1 && b.height > 1).map(placed);
       if (!boxes.length && all.length) tie(e, text, placed(all[0]));
       if (!boxes.length || texts.length >= most.texts) return void (boxes.length && said.unseen++);
-      write(e, text, boxes, { ...set(e, text, boxes, s), k: capitals(text, s), z: larger(e) });
+      write(e, text, boxes, { ...set(e, text, boxes, s), k: capitals(text, s), v: tall(text), j: stretched(e, words.map((n) => n.data).join(""), s), z: larger(e) });
       part(e, text, boxes, words.map((n) => n.data).join(""));
     };
     // pour reads the words written right in a component where they are shown:

@@ -250,6 +250,18 @@ var measuredPages = []facts{
 	{"what is written in", `<p contenteditable>a</p><p contenteditable=false>b</p>`, map[string]string{"els.2.f": `true`, "els.3.f": `null`}},
 	{"letters beside others", `<p>a<sup>b</sup><span style="vertical-align:sub">c</span></p>`, map[string]string{"look.3.a": `true`, "look.4.a": `true`, "look.2.a": `null`}},
 	{"fields not written in", `<input readonly><input style="visibility:hidden"><input type=password>`, map[string]string{"els.2.f": `null`, "els.3.f": `null`, "els.4.f": `true`}},
+	{"scripts", `<p>one</p><p>مرحبا a</p><p>一二 a</p><p>12</p><p>ภาษา</p><p>한국어 a</p><p>٠١٢ ٣٤٥</p>`, map[string]string{"texts.0.c": `null`, "texts.1.c": `1`, "texts.2.c": `2`, "texts.3.c": `null`, "texts.4.c": `2`, "texts.5.c": `null`, "texts.6.c": `null`}},
+	{"lines that are not stretched", `<style>p{text-align:justify}</style><p>한국어</p><p style="word-break:keep-all">한국어</p><p style="word-break:break-all">a</p><p style="white-space:pre-line">a
+b
+c</p>`, map[string]string{"texts.0.j": `null`, "texts.1.j": `1`, "texts.2.j": `null`, "texts.3.j": `3`}},
+	{"lines a block ends", `<div style="text-align:justify">a<div>b</div>c<hr>d <i>e</i> f<br><br>g</div>`, map[string]string{"texts.0.j": `4`}},
+	{"lines kept in a part", "<div style='text-align:justify'>a <span style='white-space:pre-line'>b\nc\nd</span></div>", map[string]string{"texts.0.j": `3`, "texts.1.j": `3`}},
+	{"lines with links in boxes", `<p style="text-align:justify">a <a style="display:inline-flex">b</a> c <a style="display:inline-grid">d</a> e</p>`, map[string]string{"texts.0.j": `1`}},
+	{"more lines than are looked at", `<p style="text-align:justify">` + strings.Repeat("a<br>", 2600) + `</p>`, map[string]string{"texts.0.j": `null`}},
+	{"lines of words in boxes", `<style>b{display:inline-block}</style><h2 style="text-align:justify"><b>a</b> <b>b</b><br><b>c</b></h2>`, map[string]string{"texts.0.j": `2`, "texts.2.j": `2`}},
+	{"tall letters of the first word alone", `<p style="font:10px/17px monospace;width:12.5ch">` + strings.Repeat(`<b style="display:inline-block">A</b> <b style="display:inline-block">loaf</b> `, 9) + `</p>`, map[string]string{"texts.0.v": `null`, "texts.0.a": `62`}},
+	{"tall letters", `<p>OPEN DAILY 7am</p><p>ANSA We bake each loaf</p><p>12 34</p>`, map[string]string{"texts.0.v": `true`, "texts.1.v": `null`, "texts.2.v": `true`}},
+	{"how letters are set", `<p>a</p><p style="letter-spacing:.1em;font-size:20px">a</p><p style="text-align:justify">a</p><p style="text-align:justify;-webkit-hyphens:auto;hyphens:auto">a</p><p style="text-align:justify">a&shy;b</p><p style="text-align:justify"><b>a</b><br></p><p style="letter-spacing:2%">a</p><p style="letter-spacing:2px;font-variant-caps:small-caps">a</p>`, map[string]string{"look.2.ls": `null`, "look.3.ls": `2`, "texts.0.j": `null`, "texts.2.j": `1`, "texts.3.j": `null`, "texts.4.j": `null`, "texts.5.j": `1`, "look.9.ls": `0.32`, "look.10.ls": `null`}},
 	{"capitals", `<p>ONE TWO</p><p style="text-transform:uppercase">one</p><p>One</p><p>123</p><p>一二</p>`, map[string]string{"texts.0.k": `6`, "texts.1.k": `3`, "texts.2.k": `null`, "texts.3.k": `null`, "texts.4.k": `null`}},
 	{"fields", `<input><textarea></textarea><select></select><input type=checkbox><input type=submit value=a><button>b</button><input type=range>`, map[string]string{"els.2.f": `true`, "els.3.f": `true`, "els.4.f": `true`, "els.5.f": `null`, "els.6.f": `null`, "els.7.f": `null`, "els.8.f": `null`}},
 	{"a sign", `<p>✳ — •</p>`, map[string]string{"texts.0.l": `false`}},

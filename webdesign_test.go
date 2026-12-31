@@ -236,14 +236,14 @@ func TestRandomPages(t *testing.T) {
 	for range 3000 {
 		var els, texts []string
 		for i := range 12 {
-			els = append(els, fmt.Sprintf(`{"t":%q,"p":%d,"r":%d,"b":[%d,%d,%d,%d],"s":%d,"k":%t,"i":%t,"g":[{"b":[0,0,900,900],"p":1,"q":-1}]}`, []string{"a", "img", "svg", "div", "body"}[n(5)], n(i+1)-1, n(60)-1, n(1500)-100, n(900), n(400), n(200), n(3), n(2) == 0, n(4) == 0))
+			els = append(els, fmt.Sprintf(`{"t":%q,"p":%d,"r":%d,"b":[%d,%d,%d,%d],"s":%d,"k":%t,"i":%t,"g":[{"b":[0,0,900,900],"p":1,"q":-1}]}`, []string{"a", "img", "svg", "div", "body", "h1", "h2", "p"}[n(8)], n(i+1)-1, n(60)-1, n(1500)-100, n(900), n(400), n(200), n(3), n(2) == 0, n(4) == 0))
 		}
 		for range 6 {
-			texts = append(texts, fmt.Sprintf(`{"e":%d,"w":"t","n":%d,"l":true,"b":[[%d,%d,%d,%d]],"u":[[%d,%d,%d]]}`, n(12), n(50), n(900), n(900), n(200), n(30), n(12), n(12), n(12)))
+			texts = append(texts, fmt.Sprintf(`{"e":%d,"w":"t","n":%d,"l":true,"b":[[%d,%d,%d,%d]],"u":[[%d,%d,%d]],"r":%d,"m":%d,"c":%d,"j":%d,"z":%d,"v":%t}`, n(12), n(150), n(900), n(900), n(200), n(30), n(12), n(12), n(12), n(9), n(60), n(3), n(3), n(3), n(2) == 0))
 		}
 		style := func() string {
-			return fmt.Sprintf(`{"c":[%d,9,9,1],"b":[%d,200,200,%d],"o":%d,"f":%d,"x":%q,"y":%q,"j":%q,"n":[0,%d,0,%d],"d":%q,"p":%q,"r":%d,"i":%t,"u":%t,"v":%t,"k":%t,"t":%t}`, n(256), n(256), n(2), n(2), n(40), []string{"hidden", "visible", "auto"}[n(3)], "clip", []string{"fill", "cover"}[n(2)], n(3), n(3),
-				[]string{"inline", "contents", "flex", "block"}[n(4)], []string{"static", "static", "absolute", "fixed"}[n(4)], n(3), n(3) == 0, n(6) == 0, n(6) == 0, n(6) == 0, n(6) == 0)
+			return fmt.Sprintf(`{"c":[%d,9,9,0.%d],"b":[%d,200,200,%d],"o":%d,"f":%d,"x":%q,"y":%q,"j":%q,"n":[0,%d,0,%d],"d":%q,"p":%q,"r":%d,"i":%t,"u":%t,"v":%t,"k":%t,"t":%t,"ls":%d}`, n(256), n(10), n(256), n(2), n(2), n(60), []string{"hidden", "visible", "auto"}[n(3)], "clip", []string{"fill", "cover"}[n(2)], n(3), n(3),
+				[]string{"inline", "contents", "flex", "block"}[n(4)], []string{"static", "static", "absolute", "fixed"}[n(4)], n(3), n(3) == 0, n(6) == 0, n(6) == 0, n(6) == 0, n(6) == 0, n(9)-4)
 		}
 		page := fmt.Sprintf(`{"w":1280,"h":720,"wide":%d,"side":true,"styles":[%s,%s,%s],"els":[%s],"texts":[%s],"pairs":[{"a":1,"b":2,"u":[%d,%d]}],"pictures":[{"e":3,"w":%d,"h":%d,"bw":%d,"bh":%d}],"icons":[{"e":4,"h":%d,"d":[1,2,%d,9],"m":[4,%d]}]}`,
 			n(3000), style(), style(), style(), strings.Join(els, ","), strings.Join(texts, ","), n(12), n(12), n(500), n(500), n(500), n(500), n(4), n(90), n(90))

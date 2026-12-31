@@ -218,12 +218,13 @@ func (j *judge) textRepeated(r rule) {
 		card  int
 		words string
 	}
+	in := j.panels()
 	ways := map[said][]string{} // the tags and the looks of those that say it
 	for _, t := range j.Texts {
 		if !fits(shortest, longest, float64(t.Letters)) || !worded(t.Words) || j.names(t.El) {
 			continue
 		}
-		card, way := j.cardOf(t.El), fmt.Sprintf("%s.%d", j.Els[t.El].Tag, j.Els[t.El].Style)
+		card, way := in[t.El], fmt.Sprintf("%s.%d", j.Els[t.El].Tag, j.Els[t.El].Style)
 		x := said{card, t.Words}
 		if card < 0 || len(ways[x]) == manyTimes || slices.Contains(ways[x], way) {
 			continue
@@ -250,16 +251,6 @@ func (p *page) names(el int) bool {
 	return false
 }
 
-// cardOf is the card el is in, -1 for none.
-func (j *judge) cardOf(el int) int {
-	for x := range j.up(el) {
-		if j.isPanel(x) {
-			return x
-		}
-	}
-	return -1
-}
-
 // buttonWraps is for a button, or a word of a menu, on two lines it was not
 // written on.
 func (j *judge) buttonWraps(r rule) {
@@ -268,7 +259,7 @@ func (j *judge) buttonWraps(r rule) {
 		if el < 0 || t.Rows < 2 || !t.Read || j.Els[el].Lines || j.Els[el].unseen() || j.Els[el].box[3] > tallButton {
 			continue
 		}
-		if max(t.Letters, t.Together) <= j.onOneLine(el) {
+		if t.whole() <= j.onOneLine(el) {
 			j.found(r, hit{el: el, words: t.Words, what: fmt.Sprintf("goes on %d lines", t.Rows)})
 		}
 	}

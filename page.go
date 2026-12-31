@@ -75,6 +75,7 @@ type look struct {
 	Moved      bool      `json:"t"`
 	Unshown    bool      `json:"s"` // by its visibility
 	Dashed     bool      `json:"dash"`
+	Spaced     float64   `json:"ls"` // px put between letters
 }
 
 type element struct {
@@ -145,6 +146,9 @@ type text struct {
 	Rows     int             `json:"r"` // its lines, 0 for one
 	Longest  int             `json:"m"` // letters the longest of them holds
 	Wide     bool            `json:"s"` // most letters are as wide as tall
+	Script   int             `json:"c"`
+	Written  int             `json:"j"` // when justified by its spaces alone, 1 and the lines that end as written; 0 when not
+	Tall     bool            `json:"v"` // most of it is capitals and figures
 	Grown    float64         `json:"z"` // times as large as written, 0 for as large
 	Stacked  bool            `json:"h"` // the first of lines each in a box of its own
 	Block    int             `json:"g"` // what holds it and those it is one text with, of which it is the first, 0 for none
@@ -312,7 +316,7 @@ func (p *page) checkStyles() error {
 			s.Border = make([]float64, 4)
 		}
 		colours := isColour(s.Ink) && isColour(s.Ground) && s.Shades.valid()
-		if !colours || len(s.Border) != 4 || !fits(0, 1, s.Opacity) || !fits(0, maxNumber, append(s.Border, s.Font, s.Weight, s.LineHeight)...) {
+		if !colours || len(s.Border) != 4 || !fits(0, 1, s.Opacity) || !fits(0, maxNumber, append(s.Border, s.Font, s.Weight, s.LineHeight, math.Abs(s.Spaced))...) {
 			return invalid("style", i)
 		}
 	}

@@ -22,6 +22,8 @@ go-webdesign looks at a page in the browser that shows it and says what anyone w
 | `title-skipped` `cards-nested` `text-repeated` | an h4 right after an h2, a card in a card, one thing said three times in a card |
 | `bars-overlap` `page-gap` `box-empty` | two bars that stay one over the other, a stretch of the page with nothing in it, a grey box where a picture was to be |
 | `button-wraps` `field-uneven` | a button on two lines, a field and its button of two heights |
+| `letters-apart` `letters-close` `text-justified` | letters too far from each other, or too near, and lines whose spaces are stretched |
+| `title-too-large` `sizes-flat` | a long title that takes most of the window, titles as small as the text |
 | `field-small` | a field that makes a phone draw nearer, and stay there |
 | `button-padding` `icon-off-centre` `target-small` | buttons without room, icons off their centre, controls too small to hit |
 

@@ -96,7 +96,7 @@ func (j *judge) boxPadding(r rule) {
 // long says whether a text has more letters than so many, or than half of
 // them when each is as wide as two.
 func (t text) long(most int) bool {
-	n := max(t.Letters, t.Together)
+	n := t.whole()
 	return n > most || t.Wide && 2*n > most
 }
 

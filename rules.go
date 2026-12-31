@@ -52,6 +52,11 @@ var rules = []rule{
 	{"line-long", Flaw, "max-width: 65ch on the text.", (*judge).lineLong},
 	{"lines-tight", Flaw, "line-height: 1.5.", (*judge).linesTight},
 	{"text-capitals", Flaw, "write it in small letters, with text-transform: none: capitals are for a few words.", (*judge).textCapitals},
+	{"letters-apart", Flaw, "letter-spacing: normal. Letters are drawn apart in a few capitals, not in a text to be read.", (*judge).lettersApart},
+	{"letters-close", Flaw, "letter-spacing: -0.02em at the most.", (*judge).lettersClose},
+	{"text-justified", Flaw, "text-align: start, or hyphens: auto with the lang of the page.", (*judge).textJustified},
+	{"title-too-large", Flaw, "a smaller font-size, or fewer words.", (*judge).titleTooLarge},
+	{"sizes-flat", Flaw, "make each title at least 1.25 times as large as what is under it, or bolder.", (*judge).sizesFlat},
 	{"field-small", Flaw, "font-size: 16px on the field, or more.", (*judge).fieldSmall},
 	{"target-small", Flaw, "display: inline-block; min-width: 24px; min-height: 24px, or set it further from the next.", (*judge).targetSmall},
 }

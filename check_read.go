@@ -35,6 +35,12 @@ const (
 // px is a size as it is told: never as large as a limit it is under.
 func px(v float64) string { return strconv.FormatFloat(math.Floor(v*10)/10, 'f', -1, 64) }
 
+// whole is how many letters a text has, with those it is one with.
+func (t text) whole() int { return max(t.Letters, t.Together) }
+
+// size is how large the letters of a text are seen, in e.
+func (t text) size(e element) float64 { return e.look.Font * max(1, t.Grown) }
+
 // prose gives judge the texts one reads.
 func (j *judge) prose(judge func(t text, e element)) {
 	for _, t := range j.Texts {
@@ -46,8 +52,8 @@ func (j *judge) prose(judge func(t text, e element)) {
 
 func (j *judge) textSmall(r rule) {
 	j.prose(func(t text, e element) {
-		font := e.look.Font * max(1, t.Grown)
-		if (font < smallLabel || font < smallFont && max(t.Letters, t.Together) > aLabel) && !j.beside(t.El) && !(t.Letters <= aNumber && e.look.Ground[3] > 0.9) {
+		font := t.size(e)
+		if (font < smallLabel || font < smallFont && t.whole() > aLabel) && !j.beside(t.El) && !(t.Letters <= aNumber && e.look.Ground[3] > 0.9) {
 			j.found(r, hit{el: t.El, words: t.Words, what: "is written at " + px(font) + " px"})
 		}
 	})
@@ -133,7 +139,7 @@ func (p *page) apart(t text) (by int, most float64) {
 
 func (j *judge) textCapitals(r rule) {
 	j.prose(func(t text, _ element) {
-		if t.Capitals > manyCapitals && 2*t.Capitals > max(t.Letters, t.Together) {
+		if t.Capitals > manyCapitals && 2*t.Capitals > t.whole() {
 			j.found(r, hit{el: t.El, words: t.Words, what: fmt.Sprintf("has %d letters all in capitals", t.Capitals)})
 		}
 	})
