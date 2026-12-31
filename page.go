@@ -143,6 +143,7 @@ type text struct {
 	Longest  int             `json:"m"` // letters the longest of them holds
 	Wide     bool            `json:"s"` // most letters are as wide as tall
 	Grown    float64         `json:"z"` // times as large as written, 0 for as large
+	Stacked  bool            `json:"h"` // the first of lines each in a box of its own
 	Block    int             `json:"g"` // what holds it and those it is one text with, of which it is the first, 0 for none
 	Together int             `json:"a"` // letters of them all
 	RawBox   list[[]float64] `json:"b"`

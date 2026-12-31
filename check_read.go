@@ -78,7 +78,7 @@ func (j *judge) lineLong(r rule) {
 		if t.Wide {
 			most = longWide
 		}
-		if t.Rows >= someLines && t.Longest > most {
+		if (t.Rows >= someLines || t.Stacked) && t.Longest > most {
 			j.found(r, hit{el: t.El, words: t.Words, what: fmt.Sprintf("has lines of %d letters", t.Longest)})
 		}
 	})

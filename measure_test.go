@@ -254,6 +254,8 @@ var measuredPages = []facts{
 	{"fields", `<input><textarea></textarea><select></select><input type=checkbox><input type=submit value=a><button>b</button><input type=range>`, map[string]string{"els.2.f": `true`, "els.3.f": `true`, "els.4.f": `true`, "els.5.f": `null`, "els.6.f": `null`, "els.7.f": `null`, "els.8.f": `null`}},
 	{"a sign", `<p>✳ — •</p>`, map[string]string{"texts.0.l": `false`}},
 	{"many words", `<p>` + strings.Repeat("0123456789", 6) + `</p>`, map[string]string{"texts.0.w": `"` + strings.Repeat("0123456789", 4) + `"`, "texts.0.n": `60`}},
+	{"a page that takes the text of all", `<p aria-label="uno due"><span aria-hidden=true>uno</span> <span aria-hidden=true>due</span></p><script>Object.defineProperty(Node.prototype,"textContent",{get(){throw 1}})</script>`, map[string]string{"left": `0`, "texts.1.w": `"due"`}},
+	{"more than is looked at by a name", `<div aria-label="x"><b aria-hidden=true>` + strings.Repeat("<!---->", 20001) + `x</b></div>`, map[string]string{"unseen": `1`}},
 	{"words nobody hears", `<p aria-hidden=true>uno</p><p>due</p>`, map[string]string{"texts.0.w": `"due"`, "all": `3`}},
 	{"words written", `<input value="scritto"><input type=password value="segreto"><textarea>altro</textarea>`, map[string]string{"texts.0.w": `"scritto"`, "texts.0.f": `true`, "texts.1.w": `"altro"`, "texts.2": `null`}},
 	{"words not shown", `<p>uno</p><div style="opacity:0"><p>quattro</p></div>`, map[string]string{"all": `10`, "hidden": `7`, "veil": `3`, "texts.1": `null`}},

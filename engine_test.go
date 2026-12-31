@@ -33,6 +33,10 @@ const (
 	play      = `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 4 L20 12 L6 20 Z" fill="currentColor"/></svg>`
 	round     = `display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:#234;color:#fff;border:0;padding:0;box-sizing:border-box`
 	photoURL  = `'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFoAAAA8CAAAAADDbvKZAAAAL0lEQVR42u3MQREAAAwCIIPZP5cp9tlBANIzUavVarVarVar1Wq1Wq1Wq9Xqb/UA4Inx3dGgzpAAAAAASUVORK5CYII='` // 90 x 60
+	long      = "Una riga sola che va avanti per piu di cento lettere, tanto che chi arriva in fondo non ritrova da dove la prossima comincia"
+	goes      = "e la riga continua dal mezzo della frase, come fa un testo tagliato dove finiva la riga, senza un punto che la chiuda mai"
+	short     = "Una riga di una colonna che si legge bene, senza perdersi"
+	chinese   = "这是一个很长的段落用来测试每行的字数是否合适这是一个很长的段落用来测试每行的字数是否合适这是一个很长的段落用来测试每行的字数是否合适"
 	paragraph = `Una pagina che si legge dall'inizio alla fine, con parole abbastanza lunghe da riempire qualche riga e da contare davvero quando si misura quanto testo resta nascosto a chi guarda la pagina ferma. `
 )
 
@@ -253,6 +257,69 @@ var pages = []drawn{
 	{name: "small names set apart a little", body: `<div style="font-size:11px;width:300px;text-transform:uppercase">` + strings.Repeat(`<span style="display:inline-block;margin-right:8px">Pane</span>`, 40) + `</div>`},
 	{name: "small names in a list", body: `<ul style="font-size:11px;width:300px">` + strings.Repeat(`<li style="display:inline">#pane</li> `, 40) + `</ul>`},
 	{name: "capitals, each word by itself and one not", body: `<p style="max-width:50ch">` + split(strings.ToUpper(paragraph)+"e poi basta", `<span>`) + `</p>`},
+	{name: "long lines, each a box", body: each(`<div>`, `</div>`, long, goes, goes, "e poi basta."), want: []string{"line-long"}},
+	{name: "long lines, each a box of words", body: each(`<div>`, `</div>`, split(long, `<span style="display:inline-block">`), split(goes, `<span style="display:inline-block">`), split(goes+".", `<span style="display:inline-block">`)), want: []string{"line-long"}},
+	{name: "long lines, each a box in a mask", body: each(`<div style="overflow:hidden"><div>`, `</div></div>`, cut...), want: []string{"line-long"}},
+	{name: "long lines, each a span in a mask", body: `<p>` + each(`<span style="display:block;overflow:hidden"><span style="display:block">`, `</span></span>`, cut...) + `</p>`, want: []string{"line-long"}},
+	{name: "long lines, each a box, one with a word in bold", body: each(`<div>`, `</div>`, long, "e la <b>riga</b>"+goes[len("e la riga"):], goes+"."), want: []string{"line-long"}},
+	{name: "long lines, each a box, after a short one", body: each(`<div>`, `</div>`, long, "e poi basta.", long, goes, goes+"."), want: []string{"line-long"}},
+	{name: "lines long and short, each a box", body: each(`<div>`, `</div>`, long, "e una corta", goes, "di nuovo corta", goes, "e poi basta.")},
+	{name: "lines of a column, each a box of letters", body: each(`<div>`, `</div>`, letters(short), letters("e "+short), letters("e "+short+"."))},
+	{name: "lines of a column, each a box", body: each(`<div>`, `</div>`, short, "e "+short, "e "+short, "e "+short+".")},
+	{name: "two long lines, each a box", body: each(`<div>`, `</div>`, long, goes+".")},
+	{name: "long items of a list", body: `<ul>` + each(`<li>`, `</li>`, cut...) + `</ul>`},
+	{name: "long paragraphs with no room between", body: each(`<p style="margin:0">`, `</p>`, cut...)},
+	{name: "sentences, each a box", body: each(`<div>`, `</div>`, long+".", goes+".", goes+".", goes+".")},
+	{name: "names, each a box", body: each(`<div>`, `</div>`, long, long, long, long+".")},
+	{name: "messages with no capitals, each a box", body: each(`<div>`, `</div>`, goes, goes, goes, goes)},
+	{name: "messages with no full stop, each a box", body: each(`<div>`, `</div>`, long, goes, goes, goes)},
+	{name: "messages with no capital but a full stop, each a box", body: each(`<div>`, `</div>`, goes, goes, goes, goes+".")},
+	{name: "changes, each a box", body: each(`<div>`, `</div>`, "Fix: "+goes, "feat: "+goes, "fix(ui): "+goes, "chore: "+goes+".")},
+	{name: "addresses, each a box", body: each(`<div>`, `</div>`, long, "https://esempio.it/"+strings.Repeat("pagina-", 15), "https://esempio.it/"+strings.Repeat("pagina-", 15), "https://esempio.it/"+strings.Repeat("pagina-", 15)+".")},
+	{name: "items in Arabic, each a box", body: `<div dir=rtl>` + each(`<div>`, `</div>`, strings.Repeat("هذه الصفحة مكتوبة بلغة جميلة ", 5), strings.Repeat("هذه الصفحة مكتوبة بلغة جميلة ", 5), strings.Repeat("هذه الصفحة مكتوبة بلغة جميلة ", 5)+".") + `</div>`},
+	{name: "items in Chinese, each a box", body: each(`<div>`, `</div>`, chinese, chinese, chinese+"。")},
+	{name: "boxes that begin with a dot", body: each(`<div>`, `</div>`, "• "+long, "• "+goes, "• "+goes, "• "+goes+".")},
+	{name: "links, each a box", body: each(`<div><a href="#" style="line-height:30px">`, `</a></div>`, cut...)},
+	{name: "questions, each a box", body: each(`<div><button style="all:unset;line-height:30px">`, `</button></div>`, cut...)},
+	{name: "boxes with something between", body: each(`<div>`, `</div><hr style="margin:0;border:0">`, cut...)},
+	{name: "boxes of cells", body: each(`<div><span style="display:inline-block;width:600px">`, `</span><span style="display:inline-block;width:560px">e la seconda cella va avanti per conto suo fino in fondo</span></div>`, "Una cella che va avanti per conto suo fino in fondo", "e una cella che va avanti per conto suo fino in fondo", "e una cella che va avanti per conto suo fino in fondo") + `<div>e basta.</div>`},
+	{name: "boxes of two sizes", body: `<div style="font-size:16px">` + long + `</div><div style="font-size:15px">` + goes + `</div><div style="font-size:16px">` + goes + `.</div>`},
+	{name: "boxes cut at their side", body: `<div style="width:300px">` + each(`<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">`, `</div>`, cut...) + `</div>`},
+	{name: "boxes in a column with room between", body: `<div style="display:flex;flex-direction:column;gap:12px">` + each(`<div>`, `</div>`, cut...) + `</div>`},
+	{name: "boxes with a line under", body: each(`<div style="border-bottom:1px solid #ccc">`, `</div>`, cut...)},
+	{name: "boxes with a ground", body: each(`<div style="background:#eee">`, `</div>`, cut...)},
+	{name: "boxes with room", body: each(`<div style="padding:4px 0">`, `</div>`, cut...)},
+	{name: "boxes set apart", body: each(`<div style="margin:3px 0">`, `</div>`, cut...)},
+	{name: "boxes that are items", body: each(`<div role=listitem>`, `</div>`, cut...)},
+	{name: "boxes of code", body: each(`<div style="font-family:monospace">`, `</div>`, cut...)},
+	{name: "boxes that are cells", body: each(`<div style="display:table">`, `</div>`, cut...)},
+	{name: "boxes with their spaces", body: each(`<div style="white-space:pre">`, `</div>`, cut...)},
+	{name: "a text cut in words nobody hears", body: `<p style="color:#ddd" aria-label="` + short + `">` + split(short, `<span aria-hidden="true">`) + `</p>`, want: []string{"low-contrast"}},
+	{name: "a text cut in letters nobody hears", body: `<p style="color:#ddd" aria-label="` + short + `">` + letters(short, "aria-hidden=true") + `</p>`, want: []string{"low-contrast"}},
+	{name: "a text cut in letters in one nobody hears", body: `<p style="color:#ddd" aria-label="` + short + `"><span aria-hidden=true>` + letters(short) + `</span></p>`, want: []string{"low-contrast"}},
+	{name: "a text cut in letters in words nobody hears", body: `<p style="color:#ddd" aria-label="Titolo"><span aria-hidden=true>` + letters("Titolo", "aria-hidden=true") + `</span></p>`, want: []string{"low-contrast"}},
+	{name: "a text of one line nobody hears", body: `<p style="color:#ddd" aria-label="Titolo corto"><span aria-hidden=true>Titolo corto</span></p>`, want: []string{"low-contrast"}},
+	{name: "a text cut in lines nobody hears", body: `<p aria-label="` + strings.Join(cut, " ") + `">` + each(`<span style="display:block" aria-hidden=true>`, `</span>`, cut...) + `</p>`, want: []string{"line-long"}},
+	{name: "a text in Chinese cut in lines nobody hears", body: `<p aria-label="` + strings.Repeat(chinese, 3) + `">` + each(`<span style="display:block" aria-hidden=true>`, `</span>`, chinese, chinese, chinese) + `</p>`, want: []string{"line-long"}},
+	{name: "words nobody hears in what has another name", body: `<p style="color:#ddd" aria-label="Una casa sul mare, con un nome lungo quanto le parole che ci sono scritte dentro">` + split(short, `<span aria-hidden="true">`) + `</p>`},
+	{name: "words nobody hears in more that nobody hears", body: `<div aria-hidden=true><p style="color:#ddd" aria-label="` + short + `">` + split(short, `<span aria-hidden="true">`) + `</p></div>`},
+	{name: "points, each a box", body: each(`<div>`, `</div>`, long, "a) "+goes, "b) "+goes, "c) "+goes+".")},
+	{name: "changes that break, each a box", body: each(`<div>`, `</div>`, long, "feat!: "+goes, "refactor(api)!: "+goes, "fix(ui): "+goes+".")},
+	{name: "a log of all sorts, each a box", body: each(`<div>`, `</div>`, long, goes, long, goes, long+".")},
+	{name: "a text of small letters cut in letters nobody hears", body: `<p style="color:#ddd" aria-label="casa">` + letters("casa", "aria-hidden=true") + `</p>`, want: []string{"low-contrast"}},
+	{name: "words of a link nobody hears", body: `<a href="#" style="color:#ddd;line-height:30px" aria-label="Scopri di piu"><span aria-hidden=true>Scopri di piu</span></a>`, want: []string{"low-contrast"}},
+	{name: "a small field nobody hears in what has no name", narrow: true, body: `<div aria-label=""><div aria-hidden=true><input style="font-size:13px;padding:12px"></div></div>`},
+	{name: "a small field nobody hears by a text cut in words", narrow: true, body: `<div aria-label="uno due"><span aria-hidden=true>uno</span> <span aria-hidden=true>due <input style="font-size:13px;padding:12px"></span></div>`},
+	{name: "an icon of two words nobody hears", body: `<div aria-label="arrow-right"><i aria-hidden=true style="color:#ddd">arrow-right</i></div>`},
+	{name: "a button by its word nobody hears", body: `<button aria-label="Close" style="padding:12px 16px"><span aria-hidden=true style="color:#ddd">Close</span></button>`},
+	{name: "a sign alone nobody hears", body: `<div aria-label="×"><span aria-hidden=true style="color:#ddd">×</span></div>`},
+	{name: "a piece with a name of its own nobody hears", body: `<p><span aria-hidden=true aria-label="Una casa" style="color:#ddd">Una casa</span></p>`},
+	{name: "an arrow nobody hears", body: `<a href="#" aria-label="Leggi tutto →" style="line-height:30px">Leggi tutto <span aria-hidden=true style="color:#ddd">→</span></a>`},
+	{name: "a sign between names nobody hears", body: `<div aria-label="Rossi x Verdi">Rossi <span aria-hidden=true style="color:#ddd">x</span> Verdi</div>`},
+	{name: "an icon by its name nobody hears", body: `<button aria-label="home Casa" style="padding:12px 16px"><span aria-hidden=true style="color:#ddd">home</span> Casa</button>`},
+	{name: "an icon alone nobody hears", body: `<button aria-label="close" style="padding:12px 16px"><span aria-hidden=true style="color:#ddd">close</span></button>`},
+	{name: "a cross alone nobody hears", body: `<button aria-label="×" style="padding:12px 16px"><span aria-hidden=true style="color:#ddd">×</span></button>`},
+	{name: "an icon that is no button nobody hears", body: `<div aria-label="home_app"><span aria-hidden=true style="color:#ddd">home_app</span></div>`},
 	{name: "long lines, each letter by itself", body: `<p>` + letters(paragraph+paragraph+paragraph) + `</p>`, want: []string{"line-long"}},
 	{name: "long lines, each letter by itself and some drawn as one", body: `<p style="font-family:'DejaVu Sans',sans-serif">` + letters(paragraph+paragraph+paragraph) + `</p>`, want: []string{"line-long"}},
 	{name: "a column, a space of no width after each word", body: `<p style="font-family:'DejaVu Sans',sans-serif;max-width:72ch">` + strings.ReplaceAll(split(paragraph+paragraph, `<span>`), "</span>", "</span><span>&#8203;</span>") + `</p>`},
@@ -355,19 +422,28 @@ func component(style, in, shadow string) string {
 	return `<style>x-a{display:inline-block;` + style + `}</style><x-a>` + in + `</x-a><script>{const a=document.querySelector("x-a").attachShadow({mode:"open"});a.innerHTML=` + strconv.Quote(shadow) + `;a.querySelector("x-b")?.attachShadow({mode:"open"}).append(Object.assign(document.createElement("div"),{innerHTML:"<slot></slot>",style:"background:#123;padding:20px"}))}</script>`
 }
 
+// cut is a text of long lines, cut where they end.
+var cut = []string{long, goes, goes + "."}
+
+// each is some texts, each between what opens an element and what closes it.
+func each(opens, closes string, all ...string) string {
+	return opens + strings.Join(all, closes+opens) + closes
+}
+
 // split is a text with each word in an element of its own.
 func split(words, in string) string {
 	return in + strings.Join(strings.Fields(words), "</span> "+in) + "</span>"
 }
 
-// letters is a text with each letter in an element of its own.
-func letters(words string) string {
+// letters is a text with each letter in an element of its own, that has some
+// attributes.
+func letters(words string, has ...string) string {
 	var b strings.Builder
 	for _, r := range words {
 		if r == ' ' {
 			b.WriteByte(' ')
 		} else {
-			fmt.Fprintf(&b, "<span>%c</span>", r)
+			fmt.Fprintf(&b, "<span %s>%c</span>", strings.Join(has, " "), r)
 		}
 	}
 	return b.String()

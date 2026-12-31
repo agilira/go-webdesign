@@ -52,7 +52,7 @@ The script runs where the page does, and a page can answer in its place. Measure
 
 What was not looked at is said: elements past the first 5000, places there was no time for, findings past the first 40, text on a picture or a shade where it may be read or not. On a shade, a pattern, a glass or a photo, text is judged between the darkest and the palest there may be behind it, and is wrong when it cannot be read on either. What is left to be looked at is in `Report.Look`: the words, the line, the box in the page and the picture under them, for a screenshot of that place alone.
 
-A text whose words, or letters, are each in an element of their own is judged as one, unless they are the items of a flex box or a grid: how long or close its lines are is not known then.
+A text whose words, or letters, are each in an element of their own is judged as one, unless they are the items of a flex box or a grid: how long or close its lines are is not known then. Of lines each in a box of its own, only how long they are is told.
 
 ## Tests
 

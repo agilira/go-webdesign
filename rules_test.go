@@ -722,6 +722,9 @@ var cases = []struct {
 	{"close lines of a link that is a box in a title", "lines-tight", "", func(p *made) {
 		p.text(p.el(p.el(0, "h3", at{0, 0, 600, 200}, styled{"l": 16}), "a", at{0, 0, 600, 200}, styled{"l": 16}), "ciao", at{0, 0, 420, 20}, is{"n": 300, "r": 5, "m": 60})
 	}},
+	{"long lines, each a box", "line-long", "has lines of 120 letters", func(p *made) { prose(p, styled{"l": 16}, is{"r": 0, "m": 120, "h": true}) }},
+	{"lines of a column, each a box", "line-long", "", func(p *made) { prose(p, styled{}, is{"r": 0, "m": 100, "h": true}) }},
+	{"close lines, each a box", "lines-tight", "", func(p *made) { prose(p, styled{"l": 16}, is{"r": 0, "m": 60, "h": true}) }},
 	{"close lines of a title", "lines-tight", "", func(p *made) { inTag(p, "h3", 16, 16) }},
 	{"close lines shown in part", "lines-tight", "", func(p *made) { prose(p, styled{"l": 16, "e": true}, is{}) }},
 	{"close lines of a link held apart", "lines-tight", "", func(p *made) {

@@ -33,7 +33,7 @@
   const either = (name) => { const a = ask(Document, name), b = ask(ShadowRoot, name); return (root, ...args) => (root === document ? a : b)(root, ...args); };
   const [tagOf, childrenOf, attribute, matches, closest, visible, boxOf, shadowOf, wideOf, tallOf, sideOf, topOf, fullOf, longOf] =
     ["tagName", "children", "getAttribute", "matches", "closest", "checkVisibility", "getBoundingClientRect", "shadowRoot", "clientWidth", "clientHeight", "clientLeft", "clientTop", "scrollWidth", "scrollHeight"].map((n) => ask(Element, n));
-  const nodesOf = ask(Node, "childNodes"), parentOf = ask(Node, "parentElement"), rootOf = ask(Node, "getRootNode"), placerOf = ask(HTMLElement, "offsetParent"), says = ask(HTMLElement, "innerText");
+  const nextTo = ask(Element, "nextElementSibling"), nodesOf = ask(Node, "childNodes"), parentOf = ask(Node, "parentElement"), rootOf = ask(Node, "getRootNode"), placerOf = ask(HTMLElement, "offsetParent"), says = ask(HTMLElement, "innerText");
   const moves = ask(Element, "getAnimations"), htmlOf = ask(Document, "documentElement"), bodyOf = ask(Document, "body");
   const front = either("elementsFromPoint"), sheets = either("adoptedStyleSheets"), inDocument = ask(Document, "querySelectorAll"), inRoot = ask(DocumentFragment, "querySelectorAll");
   const dress = (root, all) => apply(getOwnPropertyDescriptor((root === document ? Document : ShadowRoot).prototype, "adoptedStyleSheets").set, root, [all]);
@@ -297,12 +297,53 @@
     const was = [window.scrollX, window.scrollY], page = htmlOf(document), body = bodyOf(document);
     let until = now() + most.ms, drawings = 0; // once to look, once to ask what is where
     scroll({ left: 0, top: 0, behavior: "instant" });
-    const known = [], ids = new Map(), rows = new Map(), els = [], texts = [], pictures = [], icons = [], drawn = [], range = new Range();
+    const known = [], ids = new Map(), rows = new Map(), els = [], texts = [], wrote = [], pictures = [], icons = [], drawn = [], range = new Range();
     const said = { dark: /dark/.test(style(page).colorScheme), w: innerWidth, h: innerHeight, wide: round(fullOf(page)), left: 0, unseen: 0, all: 0, hidden: 0, veil: -1 };
     const id = (e) => { for (; e; e = up(e)) if (ids.has(e)) return ids.get(e); return -1; };
 
-    // quiet is for what nobody hears, by what holds it, or the component it is in
-    const quiet = (e) => { for (; e; e = hostOf(e)) if (closest(e, "[aria-hidden=true]")) return true; return false; };
+    // hides is the nearest that keeps e from being heard, in what holds it or
+    // the component it is in
+    const hides = (e) => { for (; e; e = hostOf(e)) { const x = closest(e, "[aria-hidden=true]"); if (x) return x; } };
+    // named says whether all that is written in e is in pieces nobody hears, and
+    // is its name: a text cut to be moved, there to be read. A word alone may be
+    // an icon, drawn by the letters of its name
+    const plain = (x) => x.replace(/\s+/g, ""), names = new Map(), quiets = new Map();
+    let walked = 0;
+    const named = (e) => {
+      const label = attribute(e, "aria-label");
+      if (label.length > 5000) return false;
+      const name = plain(label), left = [e];
+      let words = "", pieces = 0;
+      for (let n; (n = left.pop()); ) {
+        if (n.nodeType === 1 && !matches(n, "style,script")) {
+          const on = nodesOf(n);
+          if (matches(n, field) || shadowOf(n)) return false; // more than words
+          if ((walked += on.length) > 20000) { said.unseen++; return false; } // of all the page
+          for (let i = on.length - 1; i >= 0; i--) left.push(on[i]);
+        } else if (n.nodeType === 3 && n.data.trim()) {
+          words += plain(n.data);
+          pieces++;
+          if (words.length > name.length || !closest(parentOf(n), "[aria-hidden=true]")) return false;
+        }
+      }
+      return name !== "" && words === name && (pieces > 1 || /\s/.test(label.trim()) || !(matches(e, `${control},[role=img]`) || /^([a-z0-9_-]+|\P{L}+)$/u.test(words)));
+    };
+    const aloud = (e) => {
+      const holds = parentOf(e) && closest(parentOf(e), "[aria-label]");
+      if (holds && !names.has(holds)) names.set(holds, named(holds));
+      return !!holds && names.get(holds);
+    };
+    // quiet is for what nobody hears, and is not there to be read
+    const quiet = (e) => {
+      const all = [];
+      let is = false;
+      for (let x = hides(e); x; x = hides(up(x))) {
+        if (quiets.has(x)) { is = quiets.get(x); break; }
+        all.push(x);
+      }
+      for (const x of all.reverse()) quiets.set(x, is ||= !aloud(x));
+      return is;
+    };
     const spoken = new WeakMap(); // asked once: a parent may have thousands
     const speaks = (e) => { if (!spoken.has(e)) spoken.set(e, own(e).length > 0); return spoken.get(e); };
     const look = (e, s) => {
@@ -326,6 +367,7 @@
     };
     const write = (e, words, boxes, more) => {
       if (texts.length >= most.texts) return void said.unseen++;
+      wrote.push(words);
       texts.push({ e: ids.get(e), w: short(words, 40), n: count(words), l: /[\p{L}\p{N}]/u.test(words), b: boxes.slice(0, most.boxes), u: [], ...more });
     };
     // same says whether something seen is in the place of e, or next to it in
@@ -352,6 +394,7 @@
       }
       return top;
     };
+    const squares = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/gu;
     // set is how a text of more lines is set: how many they are, how many
     // letters the longest holds, and whether they are as wide as tall; not of
     // one whose lines end where they were written to
@@ -365,7 +408,7 @@
       if (all.length < 2 || /^(pre|nowrap)$/.test(s.whiteSpace) || closest(e, "pre,code,samp,kbd")) return {};
       const letter = boxes.reduce((sum, b) => sum + b[2], 0) / (letters - Math.min(all.length - 1, many(words, / /g))); // a space at an end takes no room
       // those are as wide as the font, whatever a computer without it draws
-      const square = many(words, /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/gu) * 2 > letters, font = parseFloat(s.fontSize) * (larger(e) ?? 1);
+      const square = many(words, squares) * 2 > letters, font = parseFloat(s.fontSize) * (larger(e) ?? 1);
       const longest = Math.round(all.reduce((most, x) => Math.max(most, x.r - x.l), 0) / (square ? Math.max(letter, font) : letter));
       return { r: all.length, m: Math.min(longest, letters), s: square || undefined };
     };
@@ -448,6 +491,84 @@
       all.m = Math.max(...filled(parts));
       for (const { t } of parts) { delete t.r; delete t.k; }
       Object.assign(parts[0].t, all, { k, g: id(holds), a: count(words) });
+    };
+    // plainly is whether a box is only there to hold a line: nothing of its own
+    // is seen, and it is not an item, a cell, or code
+    const plains = new Map();
+    const plainly = (e) => {
+      if (!plains.has(e)) {
+        const s = style(e);
+        plains.set(e, /^(DIV|SPAN)$/.test(tagOf(e)) && /^(block|flow-root)$/.test(s.display) && !attribute(e, "role") && !/^pre/.test(s.whiteSpace) && !/mono|courier|consolas|menlo/i.test(s.fontFamily) &&
+          !(parseFloat(s.paddingTop) || parseFloat(s.paddingBottom) || edge(s, "Top") || edge(s, "Bottom") || edge(s, "Left")) && colour(s.backgroundColor)[3] < 0.1 && bare(s.backgroundImage) && none(s.boxShadow));
+      }
+      return plains.get(e);
+    };
+    // rowed is the box a text is in a line of, with all that only holds it, and
+    // whether the text is used by a click
+    const rowed = (e) => {
+      let i = 0, used = false;
+      for (; e && i < 6 && /^(inline|inline-block|contents)$/.test(style(e).display); i++) { used ||= matches(e, control); e = up(e); }
+      if (!e || i === 6 || !plainly(e) || closest(e, "pre,code,samp,kbd")) return;
+      for (let on = parentOf(e); on && i < 6 && childrenOf(on).length === 1 && !speaks(on) && plainly(on); on = parentOf(e), i++) e = on;
+      return { box: e, used };
+    };
+    // lined are the texts by the box of their line, one after the other
+    const lined = () => {
+      const all = [];
+      for (const [i, t] of texts.entries()) {
+        if (now() > until) { said.unseen++; return []; }
+        const at = t.f || t.r ? undefined : rowed(known[t.e]);
+        if (!at) all.push({});
+        else {
+          let row = all[all.length - 1];
+          if (row?.box !== at.box) all.push(row = { box: at.box, used: true, cut: true, parts: [], font: parseFloat(style(at.box).fontSize) });
+          row.used &&= at.used;
+          row.cut &&= !!hides(known[t.e]); // read all the same
+          for (const b of t.b) row.parts.push({ t, b, words: wrote[i] });
+        }
+      }
+      return all.map(row);
+    };
+    // row is a line of some texts, when it is one: on the same line, with no
+    // more than a space between, and all of it in its box
+    const row = ({ box, used, cut, parts, font }) => {
+      if (!box || used) return {};
+      const by = [...parts].sort((a, b) => a.b[0] - b.b[0]), [first] = parts, held = boxOf(box), all = [...new Set(parts.map((x) => x.t))];
+      let end = by[0].b[0], gaps = 0;
+      for (const { b: [x, y, w, h] } of by) {
+        if (Math.abs(y + h / 2 - first.b[1] - first.b[3] / 2) > h / 2 || x - end > font) return {};
+        if (x - end > font / 10) gaps++;
+        end = Math.max(end, x + w);
+      }
+      const wide = end - by[0].b[0], words = [...new Set(parts.map((x) => x.words))].join(""), back = style(box).direction === "rtl";
+      if (wide > held.width + 1) return {};
+      return { box, cut, font, held, wide, t: first.t, n: all.reduce((sum, t) => sum + t.n, gaps), squares: many(words, squares), starts: by[back ? by.length - 1 : 0].words.trim(), ends: by[back ? 0 : by.length - 1].words.trim() };
+    };
+    const stops = (x) => /[.!?:;…。！？：；]["'»”’)]*$/u.test(x.ends);
+    // goesOn is for a line that begins in the middle of a sentence, which only
+    // letters that may be capitals tell; not for "fix: ", "a) " or an address
+    const goesOn = (a, b) => !stops(a) && /^["'«“‘(]*\p{Ll}/u.test(b.starts) && !/^([\w-]+(\([^)]*\))?!?:|\w{1,3}[).])/.test(b.starts);
+    // whole is for some lines that are one text: cut in pieces nobody hears, or
+    // from a capital to a full stop, with most that go on from the last
+    const whole = (lines) => lines.every((x) => x.cut) ||
+      /^["'«“‘(]*\p{Lu}/u.test(lines[0].starts) && stops(lines[lines.length - 1]) && 2 * lines.filter((x, i) => i && goesOn(lines[i - 1], x)).length > lines.length - 1;
+    const below = (a, b) => a.box && b.box && nextTo(a.box) === b.box && a.font === b.font && Math.abs(b.held.top - a.held.bottom) < 1;
+    // stacked tells of the first of some lines, each in a box right under the
+    // last, how many letters the longest has: they are a text cut where its
+    // lines ended when they are whole, and all but the last are nearly as wide
+    const stacked = () => {
+      const all = lined();
+      for (let i = 0, j; i < all.length; i = j) {
+        for (j = i + 1; j < all.length && below(all[j - 1], all[j]); j++);
+        const near = all.slice(i, j), wide = near.reduce((most, x) => Math.max(most, x.wide ?? 0), 0);
+        for (let from = 0, to; from < near.length; from = to + 1) {
+          for (to = from; to < near.length - 1 && near[to].wide > 0.75 * wide; to++); // a short one ends it
+          const lines = near.slice(from, to + 1);
+          if (lines.length < 3 || !whole(lines)) continue;
+          const letters = lines.reduce((sum, x) => sum + x.n, 0), square = lines.reduce((sum, x) => sum + x.squares, 0) * 2 > letters;
+          Object.assign(lines[0].t, { m: lines.reduce((most, x) => Math.max(most, x.n), 0), s: square || undefined, h: true });
+        }
+      }
     };
     const read = (e, s, words = own(e)) => {
       if (closest(e, "svg") || quiet(e)) return;
@@ -602,6 +723,7 @@
     // last, as they take the longest: on a slow computer they are what is left
     for (const e of drawn) try { icon(e); } catch { said.unseen++; }
     for (const [i, row] of rows.values()) list[i] = row;
+    try { stacked(); } catch { said.unseen++; }
     const way = style(page).overflowX, rolls = way === "visible" && body ? style(body).overflowX : way;
     said.rtl = style(body ?? page).direction === "rtl";
     said.side = said.wide > innerWidth && !/hidden|clip/.test(rolls);
