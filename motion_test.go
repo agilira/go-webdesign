@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"maps"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -340,6 +341,12 @@ func TestMotionRefused(t *testing.T) {
 		"held by less":               func(p *made) { unsized(p, is{"r": -1}) },
 		"too far":                    func(p *made) { playing(p, 80, is{"g": 1e9}) },
 		"too many":                   func(p *made) { p.more["motions"] = []any{is{"t": many}} },
+		"too many answers": func(p *made) {
+			p.more["motions"] = []any{is{"t": []any{is{"p": "all", "a": slices.Repeat([]string{"color"}, 13)}}}}
+		},
+		"too much changed": func(p *made) {
+			p.more["motions"] = []any{is{"a": []any{is{"p": slices.Repeat([]string{"color"}, 13)}}}}
+		},
 	} {
 		p := newPage()
 		spoil(p)

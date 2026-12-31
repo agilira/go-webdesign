@@ -5,6 +5,8 @@
 
 package webdesign
 
+import "testing"
+
 // headline is a title so tall, of so many letters.
 func headline(p *made, tall, letters float64, how ...any) {
 	e := p.el(0, "h1", at{100, 0, 900, tall}, append([]any{styled{"f": 96, "l": 100}}, how...)...)
@@ -162,4 +164,22 @@ var typeCases = []oneCase{
 		ladder(p, 18, 17, 16)
 		p.text(p.el(0, "p", at{100, 300, 200, 20}, styled{"f": 12}), "A small note", at{100, 300, 200, 20})
 	}},
+}
+
+// Of two ways of writing with as many letters, the first is told, every time.
+func TestSizesAreAlwaysTheSame(t *testing.T) {
+	p := newPage()
+	el := p.el(0, "p", at{0, 0, 600, 40})
+	p.text(el, "Bread", at{0, 0, 90, 16})
+	p.text(el, "BREAD", at{0, 20, 90, 16}, is{"k": 5})
+	is, err := parse(p.data(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	j := &judge{page: is}
+	for range 100 {
+		if s := j.sizes()[theText]; s.words != "Bread" {
+			t.Fatalf("%q is told", s.words)
+		}
+	}
 }

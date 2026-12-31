@@ -35,7 +35,8 @@ const (
 	maxTexts  = 1500
 	maxBoxes  = 20 // of a text
 	maxNumber = 1e7
-	maxDeep   = 40 // elements told at a point: past it there may be more
+	maxSaid   = 1200 // bytes of what is said in one place: measure.js gives fewer
+	maxDeep   = 40   // elements told at a point: past it there may be more
 )
 
 type box [4]float64 // left, top, width, height, in the page
@@ -155,6 +156,7 @@ type element struct {
 	moving bool  // or is in what moves
 	base   *look // the first ground around it, nil for none
 	behind bool  // a text is over it
+	set    settled
 }
 
 // extra is a ::before or an ::after laid out by itself.
@@ -342,12 +344,39 @@ func parse(data []byte) (*page, error) {
 	if len(p.Texts) > maxTexts {
 		return nil, tooLarge(len(data))
 	}
+	p.cutWords()
 	for _, check := range []func() error{p.checkWindow, p.checkStyles, p.checkMotions, p.checkEls, p.checkTexts, p.checkPictures} {
 		if err := check(); err != nil {
 			return nil, err
 		}
 	}
 	return p, nil
+}
+
+// cutWords leaves of what the page says as much as measure.js gives: rules may
+// read it once for each element.
+func (p *page) cutWords() {
+	cut := func(all ...*string) {
+		for _, s := range all {
+			*s = (*s)[:min(len(*s), maxSaid)]
+		}
+	}
+	for i := range p.Styles {
+		s := &p.Styles[i]
+		cut(&s.Family, &s.Display, &s.Place, &s.FlowX, &s.FlowY, &s.Fit)
+	}
+	for i := range p.Els {
+		cut(&p.Els[i].Tag, &p.Els[i].Words)
+	}
+	for i := range p.Texts {
+		cut(&p.Texts[i].Words)
+	}
+	for i := range p.Pictures {
+		cut(&p.Pictures[i].Name)
+	}
+	for i := range p.Errors {
+		cut(&p.Errors[i])
+	}
 }
 
 func tooLarge(size int) error {
@@ -479,12 +508,19 @@ func (p *page) checkMotions() error {
 	return nil
 }
 
-const maxMotions = 8 // of an element
+const (
+	maxMotions = 8  // of an element
+	maxChanges = 12 // things each changes
+)
 
 func (m motion) valid() bool {
 	return len(m.Eases) <= maxMotions && len(m.Plays) <= maxMotions &&
-		!slices.ContainsFunc(m.Eases, func(e ease) bool { return !isCurve(e.Curve) || !fits(0, maxNumber, e.Takes) }) &&
-		!slices.ContainsFunc(m.Plays, func(a course) bool { return !isCurve(a.Curve) || !fits(0, maxNumber, a.Takes, a.Times, a.Far) })
+		!slices.ContainsFunc(m.Eases, func(e ease) bool {
+			return len(e.Answers) > maxChanges || !isCurve(e.Curve) || !fits(0, maxNumber, e.Takes)
+		}) &&
+		!slices.ContainsFunc(m.Plays, func(a course) bool {
+			return len(a.Of) > maxChanges || !isCurve(a.Curve) || !fits(0, maxNumber, a.Takes, a.Times, a.Far)
+		})
 }
 
 // isCurve is for the four numbers of a cubic-bezier, or none: it does not go
@@ -503,6 +539,7 @@ func (p *page) checkEls() error {
 		}
 		e.look = &p.Styles[e.Style]
 		e.inherit(p.Els[:i])
+		p.settle(i)
 		if e.Parent >= 0 {
 			p.Els[e.Parent].kids = append(p.Els[e.Parent].kids, i)
 		}

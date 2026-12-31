@@ -167,12 +167,7 @@ func (j *judge) labelOverTitle(r rule) {
 // together says whether what a label is in, a section or a note, has a title
 // in it too: what ends a section says nothing of the next one.
 func (j *judge) together(label, title int) bool {
-	for x := range j.up(label) {
-		if oneOf(j.Els[x].Tag, "section", "article", "header", "footer", "figure", "li", "dl") {
-			return j.within(title, x)
-		}
-	}
-	return true
+	return j.within(title, j.settled(label).section)
 }
 
 // mainInk is the colour of most letters of a page.

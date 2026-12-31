@@ -103,17 +103,7 @@ func (p *page) root(el int) bool { return p.Els[el].Tag == "body" || p.Els[el].T
 
 // edge is how far right a text of el goes before it is seen to come out: to
 // the side of the first box one can see, or of the window.
-func (p *page) edge(el int) float64 {
-	for el := range p.up(el) {
-		if p.root(el) {
-			break
-		}
-		if p.Els[el].stands() {
-			return p.Els[el].box.right()
-		}
-	}
-	return p.Width
-}
+func (p *page) edge(el int) float64 { return p.settled(el).edge }
 
 // cutAround says whether the edge of a box around holds goes through the
 // letters of a text, or is one they come out of; not of one that slides, or

@@ -441,9 +441,12 @@ func (j *judge) amid(i int, all bare) bool {
 }
 
 // near is what is around an element and those by it: two boxes out, but not
-// the page.
+// the page. It is -1 for what is in nothing.
 func (j *judge) near(i int) int {
 	in := j.Els[i].Parent
+	if in < 0 {
+		return in
+	}
 	if out := j.Els[in].Parent; out >= 0 && !j.root(out) {
 		return out
 	}

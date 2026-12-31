@@ -215,7 +215,7 @@ func (j *judge) sizes() map[string]sized {
 		tag string
 		letterform
 	}
-	all := map[one]sized{}
+	all, order := map[one]sized{}, []one{}
 	j.prose(func(t text, e element) {
 		ink := [4]float64(e.look.Ink)
 		ink[3] *= e.faded
@@ -225,13 +225,14 @@ func (j *judge) sizes() map[string]sized {
 		}
 		was, ok := all[x]
 		if !ok {
-			was = sized{x.letterform, t.El, t.Words, 0}
+			was, order = sized{x.letterform, t.El, t.Words, 0}, append(order, x)
 		}
 		was.letters += t.Letters
 		all[x] = was
 	})
 	most := map[string]sized{}
-	for x, s := range all {
+	for _, x := range order {
+		s := all[x]
 		if was := most[x.tag]; s.letters > was.letters || s.letters == was.letters && s.el < was.el {
 			most[x.tag] = s
 		}

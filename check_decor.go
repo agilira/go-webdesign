@@ -9,6 +9,7 @@
 package webdesign
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -328,9 +329,36 @@ func (j *judge) halo(i int, e element) bool {
 
 // words says whether a text of an element is in a place.
 func (j *judge) words(el int, in box) bool {
-	return slices.ContainsFunc(j.Texts, func(t text) bool {
-		return j.within(t.El, el) && slices.ContainsFunc(t.boxes, func(b box) bool { return in.has(b.midX(), b.midY()) })
-	})
+	all, e := j.lines(), &j.Els[el]
+	from, _ := slices.BinarySearchFunc(all, e.order, func(l line, order int) int { return cmp.Compare(l.order, order) })
+	for _, l := range all[from:] {
+		if l.order > e.last {
+			break
+		}
+		if in.has(l.x, l.y) {
+			return true
+		}
+	}
+	return false
+}
+
+// line is where the middle of a line of text is, and the order of what it is
+// in.
+type line struct {
+	order int
+	x, y  float64
+}
+
+// allLines are those of all texts, as their elements are in the file.
+func (p *page) allLines() (all []line) {
+	for i := range p.Texts {
+		t := &p.Texts[i]
+		for _, b := range t.boxes {
+			all = append(all, line{p.Els[t.El].order, b.midX(), b.midY()})
+		}
+	}
+	slices.SortStableFunc(all, func(a, b line) int { return cmp.Compare(a.order, b.order) })
+	return all
 }
 
 func (e element) halo(all []gradient, b box, faded float64) bool {

@@ -9,7 +9,6 @@ import (
 	"math"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/agilira/go-errors"
 )
@@ -165,9 +164,10 @@ func TestManyPhotosUnderTexts(t *testing.T) {
 	for range 1400 {
 		p.text(0, "Bread", b, is{"u": [][]int{under, under, under}})
 	}
-	data, began := p.data(t), time.Now()
-	_, err := Check(data, Options{})
-	if took := time.Since(began); err != nil || took > 3*time.Second {
-		t.Error(took, err)
-	}
+	data := p.data(t)
+	takesNoTime(t, "photos", func() {
+		if _, err := Check(data, Options{}); err != nil {
+			t.Error(err)
+		}
+	})
 }

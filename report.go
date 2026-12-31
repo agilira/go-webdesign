@@ -114,7 +114,7 @@ func Check(measures []byte, o Options) (Report, error) {
 			r.Awaited++
 		}
 	}
-	j := &judge{page: p, report: &r, source: o.Source, kit: k, places: map[int]Finding{}, tags: sync.OnceValue(func() map[int][]byte { return tagsOf(o.Source) })}
+	j := &judge{page: p, report: &r, source: o.Source, kit: k, places: map[int]Finding{}, tags: sync.OnceValue(func() map[int][]byte { return tagsOf(o.Source) }), lines: sync.OnceValue(p.allLines)}
 	for _, rule := range rules {
 		rule.check(j, rule)
 	}
@@ -137,6 +137,7 @@ type judge struct {
 	hazed  map[int]float64       // how opaque what is over an element is, once asked for
 	places map[int]Finding       // the tags of elements, by the byte they say
 	tags   func() map[int][]byte // those of source, read once
+	lines  func() []line         // those of the texts, found once
 }
 
 // hit is one element a rule speaks of, el -1 for the page.

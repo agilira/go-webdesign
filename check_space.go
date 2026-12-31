@@ -46,23 +46,7 @@ func (p *page) bleeds(b box) bool { return b[0] <= 2 && b.right() >= p.Width-scr
 // text is laid by itself in it, or when it is moved by scrolling. A legend
 // is on the line of its box, whatever room there is, and a box in a title
 // marks its words.
-func (p *page) frame(el int) int {
-	for x := range p.up(el) {
-		e := &p.Els[x]
-		switch {
-		case p.root(x), e.look.Moved, e.Tag == "legend", e.Tag == "mark":
-			return -1
-		case e.look.Display != "inline" && (e.stands() || e.look.Border[1]+e.look.Border[3] > 0):
-			if p.title(e.Parent) >= 0 {
-				return -1
-			}
-			return x
-		case e.over(), scrolls(e.look.FlowX), scrolls(e.look.FlowY):
-			return -1
-		}
-	}
-	return -1
-}
+func (p *page) frame(el int) int { return p.settled(el).frame }
 
 // over says whether an element is laid over the page, not with it.
 func (e *element) over() bool { return e.look.Place == "absolute" || e.look.Place == "fixed" }
@@ -396,18 +380,7 @@ func (p *page) flows(el int) bool {
 
 // title is the title el is in, -1 for none, or for one that begins a
 // paragraph.
-func (p *page) title(el int) int {
-	for x := range p.up(el) {
-		switch p.Els[x].Tag {
-		case "h1", "h2", "h3", "h4", "h5", "h6":
-			if inline(p.Els[x].look.Display) {
-				return -1
-			}
-			return x
-		}
-	}
-	return -1
-}
+func (p *page) title(el int) int { return p.settled(el).title }
 
 // adrift is the room above and below a title, and whether it is adrift. A
 // label over it goes with it: it is adrift when the label is too. A title

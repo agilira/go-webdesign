@@ -72,9 +72,9 @@ func imageCropped(p picture, e element) (what, behind string) {
 	return fmt.Sprintf("shows only %.0f%% of the picture: it is %.0f x %.0f, its box %.0f x %.0f", seen*100, p.Width, p.Height, p.BoxW, p.BoxH), reshaped
 }
 
-// within says whether el is in another, or is it.
+// within says whether el is in another, or is it. All are in -1, the page.
 func (p *page) within(el, in int) bool {
-	return p.Els[el].order >= p.Els[in].order && p.Els[el].order <= p.Els[in].last
+	return in < 0 || p.Els[el].order >= p.Els[in].order && p.Els[el].order <= p.Els[in].last
 }
 
 // stands says whether an element has a box one can see: an outline, or a

@@ -277,15 +277,15 @@ func TestHostileMeasuresTakeNoTime(t *testing.T) {
 		"null elements":        fill("els", "null"),
 		"arrays in arrays":     fill("texts", `{"b":[[],[],[]]}`),
 	} {
-		var before, after runtime.MemStats
-		runtime.ReadMemStats(&before)
-		began := time.Now()
-		_, _ = Check([]byte(page), Options{})
-		took := time.Since(began)
-		runtime.ReadMemStats(&after)
-		if used := (after.TotalAlloc - before.TotalAlloc) >> 20; took > 10*time.Second || used > 100 {
-			t.Errorf("%s: %v, %d MB", name, took, used)
-		}
+		takesNoTime(t, name, func() {
+			var before, after runtime.MemStats
+			runtime.ReadMemStats(&before)
+			_, _ = Check([]byte(page), Options{})
+			runtime.ReadMemStats(&after)
+			if used := (after.TotalAlloc - before.TotalAlloc) >> 20; used > 100 {
+				t.Errorf("%d MB", used)
+			}
+		})
 	}
 }
 
@@ -330,6 +330,14 @@ func TestHostilePagesTakeNoTime(t *testing.T) {
 		under := append(slices.Clone(pile), last)
 		cards.text(last, "hello", at{1, 1, 1, 1}, is{"u": [][]int{under, under, under}})
 	}
+	labels := newPage() // each over titles that are not in what it is in
+	h := labels.el(0, "h2", at{0, 100, 900, 60}, styled{"f": 40})
+	deep := labels.nested(labels.el(0, "section", at{0, 0, 900, 900}), 4900)
+	label := labels.el(deep, "p", at{0, 60, 300, 20}, styled{"f": 12, "ls": 2})
+	for range maxTexts / 2 {
+		labels.text(h, "title", at{0, 100, 300, 50}, is{"u": [][]int{}})
+		labels.text(label, "LABEL", at{0, 70, 300, 16}, is{"k": 5, "u": [][]int{}})
+	}
 	links := newPage()
 	for i := range 4900 {
 		links.el(0, "a", at{0, 0, 9, 9}, is{"r": i * 4, "k": true})
@@ -340,6 +348,7 @@ func TestHostilePagesTakeNoTime(t *testing.T) {
 	}{
 		"many lines, deep":           {lines, ""},
 		"a pile of cards, deep":      {cards, ""},
+		"many labels, deep":          {labels, ""},
 		"many links in a large file": {links, strings.Repeat("<a>\n", 1<<18)},
 		"links in a tag without end": {links, strings.Repeat("<a  ", 20000) + ">"},
 	} {
@@ -353,6 +362,32 @@ func TestHostilePagesTakeNoTime(t *testing.T) {
 	open := strings.Repeat("<![CDATA[>", 200000)
 	takesNoTime(t, "CDATA never closed", func() { Mark([]byte(open)) })
 	takesNoTime(t, "CDATA closed at the end", func() { Mark([]byte(open + "]]>")) })
+}
+
+// Boxes one in the other, each asked of all that is written in it.
+func TestWordsInBoxesTakeNoTime(t *testing.T) {
+	menus, in := newPage(), 0 // each says the words of one long text
+	for i := range 4900 {
+		in = menus.el(in, "div", at{0, float64(i%2) * 100, 300, 300}, styled{"p": "absolute", "x": "hidden", "y": "hidden"}, is{"y": 1})
+	}
+	menus.text(in, strings.Repeat("a", 900000), at{0, 0, 90, 16}, is{"u": [][]int{}})
+	halos, in := newPage(), 0
+	halos.more["laid"] = []any{[]is{{"k": 2, "q": [][]float64{{255, 0, 90, 1}, {255, 0, 90, 0}}}}}
+	halo := is{"b": at{0, 0, 900, 900}, "p": 0, "q": -1, "o": 1, "l": 1}
+	for range 4900 {
+		in = halos.el(in, "div", at{0, 0, 900, 900}, is{"g": []is{halo, halo}})
+	}
+	for range maxTexts {
+		halos.text(in, "hello", at{1, 1, 1, 1}, is{"b": slices.Repeat([]at{{950, 1, 1, 1}}, maxBoxes), "u": [][]int{}})
+	}
+	for name, p := range map[string]*made{"menus, one long text": menus, "halos, many lines": halos} {
+		data := p.data(t)
+		takesNoTime(t, name, func() {
+			if _, err := Check(data, Options{}); err != nil {
+				t.Error(err)
+			}
+		})
+	}
 }
 
 // Boxes that cut the letters, one in the other, each in a row that goes on:
@@ -373,13 +408,11 @@ func TestRowsInRowsTakeNoTime(t *testing.T) {
 	els = append(els, fmt.Sprintf(`{"t":"p","p":%d,"r":-1,"b":[400,0,300,40],"s":0}`, deep))
 	text := fmt.Sprintf(`{"e":%d,"w":"hello","n":10,"l":true,"b":[[50,2,200,16]],"u":[[%d]]}`, deep+1, deep+1)
 	page := `{"w":1280,"h":900,"wide":1280,"styles":[` + look("block", "visible") + `,` + look("flex", "hidden") + `],"els":[` + strings.Join(els, ",") + `],"texts":[` + strings.Repeat(text+",", 1499) + text + `]}`
-	began := time.Now()
-	if _, err := Check([]byte(page), Options{}); err != nil {
-		t.Fatal(err)
-	}
-	if took := time.Since(began); took > 10*time.Second {
-		t.Errorf("%v", took)
-	}
+	takesNoTime(t, "rows", func() {
+		if _, err := Check([]byte(page), Options{}); err != nil {
+			t.Error(err)
+		}
+	})
 }
 
 // What cannot be told is said with its place, and the picture it is on.
@@ -468,5 +501,66 @@ func TestTextInNoBox(t *testing.T) {
 		p := newPage()
 		p.text(p.el(-1, "b", at{0, 0, 200, 40}, styled{"d": display}), "hello", at{0, 0, 1500, 20})
 		p.check(t)
+	}
+}
+
+// An element may be in none, as the page says.
+func TestInNothing(t *testing.T) {
+	p := newPage()
+	p.text(0, "hello there", at{0, 0, 90, 16})
+	p.el(-1, "div", at{100, 100, 400, 300}, styled{"b": grey(200)})
+	if _, err := Check(p.data(t), Options{}); err != nil {
+		t.Error(err)
+	}
+}
+
+// What is around an element is what a walk out of it finds.
+func TestSettled(t *testing.T) {
+	p := newPage()
+	html := p.el(-1, "html", at{0, 0, 500, 900}, styled{"b": grey(200)})
+	body := p.el(html, "body", at{0, 0, 400, 900}, styled{"b": grey(150)})
+	bare := p.el(body, "div", at{0, 0, 300, 90})
+	card := p.el(body, "div", at{0, 0, 200, 90}, styled{"b": white})
+	title := p.el(card, "h2", at{0, 0, 150, 40})
+	part := p.el(title, "span", at{0, 0, 90, 40}, styled{"d": "inline"})
+	mark := p.el(title, "div", at{0, 0, 80, 40}, styled{"b": grey(200)})
+	note := p.el(card, "section", at{0, 40, 150, 40})
+	opening := p.el(note, "h3", at{0, 40, 90, 20}, styled{"d": "inline"})
+	got, err := parse(p.data(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for el, want := range map[int]settled{
+		-1:      {-1, -1, -1, got.Width},
+		html:    {-1, -1, -1, got.Width},
+		body:    {-1, -1, -1, got.Width},
+		bare:    {-1, -1, -1, got.Width},
+		card:    {card, -1, -1, 200},
+		title:   {card, title, -1, 200},
+		part:    {card, title, -1, 200},
+		mark:    {-1, title, -1, 80},
+		note:    {card, -1, note, 200},
+		opening: {card, -1, note, 200},
+	} {
+		if is := got.settled(el); is != want {
+			t.Errorf("%d: %v, want %v", el, is, want)
+		}
+	}
+}
+
+// What a page says at length is cut as it is read, in the middle of a letter
+// too.
+func TestLongWordsAreCut(t *testing.T) {
+	p, long := newPage(), "a"+strings.Repeat("è", maxSaid)
+	p.text(p.el(0, "p", at{0, 0, 90, 16}, is{"w": long}), long, at{0, 0, 90, 16})
+	got, err := parse(p.data(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a, b := len(got.Els[1].Words), len(got.Texts[0].Words); a != maxSaid || b != maxSaid {
+		t.Errorf("%d and %d bytes are left", a, b)
+	}
+	if s := clean(got.Texts[0].Words, maxSaid); !strings.HasSuffix(s, "è") {
+		t.Errorf("it ends in %q", s[len(s)-3:])
 	}
 }
