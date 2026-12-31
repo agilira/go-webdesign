@@ -18,6 +18,7 @@ go-webdesign looks at a page in the browser that shows it and says what anyone w
 | `text-cut` `text-overlap` `text-covered` | text that does not fit, or shares its place |
 | `low-contrast` | text hard to read (WCAG 2.2) |
 | `text-small` `line-long` `lines-tight` `text-capitals` | text tiring to read: too small, in lines too long or too close, a paragraph all in capitals |
+| `box-padding` `text-at-edge` `cards-at-edge` `title-adrift` | words against the side of their box or of the window, a row of cards that begins at the very side, titles nearer to the text before them than to their own |
 | `field-small` | a field that makes a phone draw nearer, and stay there |
 | `button-padding` `icon-off-centre` `target-small` | buttons without room, icons off their centre, controls too small to hit |
 

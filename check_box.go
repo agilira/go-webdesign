@@ -80,8 +80,14 @@ func (p *page) within(el, in int) bool {
 // stands says whether an element has a box one can see: an outline, or a
 // ground that is not the one it is on.
 func (e element) stands() bool {
+	return e.look.Border[1] > 0 && e.look.Border[3] > 0 || e.grounded()
+}
+
+// grounded says whether one tells the ground of an element from the one it
+// is on: the page is white when it does not say.
+func (e element) grounded() bool {
 	s := e.look
-	if s.Border[1] > 0 && s.Border[3] > 0 || s.Image && !s.Part && !s.OwnInk {
+	if s.Image && !s.Part && !s.OwnInk {
 		return true
 	}
 	if s.Ground[3] <= 0.1 {

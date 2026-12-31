@@ -1,8 +1,8 @@
 // rules.go: the rules, and what each says to do
 //
-// The measures behind button-padding, text-covered and content-hidden begin
-// from those of Impeccable (Copyright Paul Bakaus, Apache License 2.0),
-// written anew and changed: see NOTICE.
+// The measures behind button-padding, text-covered, content-hidden and the
+// rules on room begin from those of Impeccable (Copyright Paul Bakaus,
+// Apache License 2.0), written anew and changed: see NOTICE.
 //
 // Copyright (c) 2026 AGILira - A. Giordano
 // SPDX-License-Identifier: Apache-2.0
@@ -36,6 +36,10 @@ var rules = []rule{
 	{"low-contrast", Broken, darker, (*judge).lowContrast},
 	{"button-padding", Broken, "set padding-inline: 16px on the element itself, where another rule may win, and no fixed width.", (*judge).buttonPadding},
 	{"icon-off-centre", Broken, "centre the icon in its box: display: inline-flex; align-items: center; justify-content: center; padding: 0, and no margin or padding around the icon.", (*judge).iconOffCentre},
+	{"box-padding", Flaw, "set padding on the element itself, where another rule may win: 16px, or more in a large box.", (*judge).boxPadding},
+	{"text-at-edge", Flaw, "padding-inline: 20px on what holds the text, or on the body.", (*judge).textAtEdge},
+	{"cards-at-edge", Flaw, "padding-inline: 20px and scroll-padding-inline: 20px on the row that scrolls.", (*judge).cardsAtEdge},
+	{"title-adrift", Flaw, "margin-top on the title at least twice the room under it, or less room under it.", (*judge).titleAdrift},
 	{"text-small", Flaw, "font-size: 14px, or 12px at the least.", (*judge).textSmall},
 	{"line-long", Flaw, "max-width: 65ch on the text.", (*judge).lineLong},
 	{"lines-tight", Flaw, "line-height: 1.5.", (*judge).linesTight},

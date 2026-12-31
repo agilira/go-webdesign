@@ -125,7 +125,7 @@ var pages = []drawn{
 	{name: "links in a text", body: `<p style="font:14px/18px sans-serif;width:120px">Vedi <a href="#">le regole</a> e poi <a href="#">la nota</a> e anche <a href="#">il resto</a> qui.</p>`},
 
 	{name: "text into free space", body: `<div style="width:60px;white-space:nowrap">Testo che esce dove non si vede</div>`},
-	{name: "text out of a card", body: `<div style="width:100px;border:1px solid"><p style="white-space:nowrap">Testo che esce dal suo riquadro</p></div>`, want: []string{"text-cut"}, says: "comes out"},
+	{name: "text out of a card", body: `<div style="width:100px;border:1px solid;padding:0 8px"><p style="white-space:nowrap">Testo che esce dal suo riquadro</p></div>`, want: []string{"text-cut"}, says: "comes out"},
 	{name: "link underlined by a shade", body: `<a href="#" style="text-decoration:none;color:#111;background:linear-gradient(#111,#111) 0 100%/100% 1px no-repeat">Leggi ancora</a>`},
 	{name: "button of a shade", body: `<a href="#" style="display:inline-block;color:#111;background:linear-gradient(#eee,#ddd)">Leggi ancora</a>`, want: []string{"button-padding"}},
 	{name: "picture of one colour", body: `<img alt="" style="width:300px;height:100px" src="data:image/gif;base64,R0lGODlhAQABAIAAAMzMzAAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==">`},
@@ -361,7 +361,24 @@ var pages = []drawn{
 	{name: "small password", narrow: true, body: `<input type=password aria-label="Chiave" style="font-size:13px;padding:12px">`, want: []string{"field-small"}},
 	{name: "small fields nobody writes in", narrow: true, body: `<style>input{font-size:13px;padding:12px}</style><input style="visibility:hidden"><input style="position:absolute;left:-9999px"><div style="height:0;overflow:hidden"><input></div><input readonly value="Codice">`},
 	{name: "small field of a menu that slides in", narrow: true, body: `<div style="position:absolute;left:0;width:300px;transform:translateX(-100%)"><input aria-label="Cerca" style="font-size:13px;padding:12px"></div>`, want: []string{"field-small"}},
-	{name: "text to be looked at", body: `<div style="background:linear-gradient(90deg,#000,#fff);padding:20px;color:#777">Qui si, li no</div>`, unread: 1, says: `"Qui si, li no" at x 28, y 28`},
+	{name: "text to be looked at", body: `<div style="background:linear-gradient(90deg,#000,#fff);padding:20px;color:#777">Qui si, li no</div>`, unread: 1, says: `"Qui si, li no" at x 36, y 28`},
+
+	{name: "a card whose words touch its sides", body: `<div style="width:300px;background:#eee;padding:20px 2px">` + paragraph + `</div>`, want: []string{"box-padding"}, says: "has 2 px on its"},
+	{name: "a card with an outline, whose words touch it above", body: `<div style="width:300px;border:1px solid #999;padding:0 20px">` + paragraph + `</div>`, want: []string{"box-padding"}, says: "px above between"},
+	{name: "a card with room", body: `<div style="width:300px;background:#eee;padding:16px"><p style="margin:0">` + paragraph + `</p></div>`},
+	{name: "a table", body: `<table style="border-collapse:collapse">` + strings.Repeat(`<tr><td style="border:1px solid #999;padding:8px 12px">Una voce del listino, scritta per intero</td><td style="border:1px solid #999;padding:8px 12px">12 euro</td></tr>`, 3) + `</table>`},
+	{name: "a page without sides", body: `<div style="margin:0 -16px"><p>` + paragraph + `</p></div>`, want: []string{"text-at-edge"}, says: "begins 0 px"},
+	{name: "a page without sides on a phone", narrow: true, body: `<div style="margin:0 -16px"><p>` + paragraph + `</p></div>`, want: []string{"text-at-edge"}},
+	{name: "a row of cards from the side", narrow: true, body: `<div style="margin:0 -16px;display:flex;gap:12px;overflow-x:auto">` + strings.Repeat(`<div style="flex:none;width:240px;height:120px;background:#eee"></div>`, 3) + `</div>`, want: []string{"cards-at-edge"}},
+	{name: "a row of cards with room", narrow: true, body: `<div style="margin:0 -16px;padding:0 16px;display:flex;gap:12px;overflow-x:auto">` + strings.Repeat(`<div style="flex:none;width:240px;height:120px;background:#eee"></div>`, 3) + `</div>`},
+	{name: "titles near what is before them", body: strings.Repeat(`<h2 style="margin:8px 0 48px">Un titolo</h2><p style="margin:0">`+paragraph+`</p>`, 3), want: []string{"title-adrift"}, says: "and 1 more like it"},
+	{name: "names that end their card", body: strings.Repeat(`<div style="border:1px solid #999;padding:28px"><p style="margin:0 0 12px">`+paragraph+`</p><h4 style="margin:0">Maria Rossi</h4></div>`, 3)},
+	{name: "titles over a drawing", body: strings.Repeat(`<h2 style="margin:32px 0 12px">Un titolo</h2><svg width=300 height=80><rect width=300 height=80 fill="#357"/></svg><p style="margin:12px 0 0">`+paragraph+`</p>`, 3)},
+	{name: "titles with a rule under", body: strings.Repeat(`<h2 style="margin:40px 0 12px">Un titolo</h2><hr style="margin:0 0 40px"><p style="margin:0">`+paragraph+`</p>`, 3)},
+	{name: "a group of fields", body: `<fieldset style="border:1px solid #999;padding:16px"><legend>Indirizzo per la spedizione</legend><p>` + paragraph + `</p></fieldset>`},
+	{name: "cells in a part that scrolls", narrow: true, body: `<div style="margin:0 -16px;overflow-x:auto;display:grid;gap:1px;grid-template-columns:repeat(6,140px)">` + strings.Repeat(`<div style="height:70px;background:#eee"></div>`, 12) + `</div>`},
+	{name: "a row of photos from the side", narrow: true, body: `<div style="margin:0 -16px;display:flex;gap:12px;overflow-x:auto">` + strings.Repeat(`<video style="flex:none;width:240px;height:120px"></video>`, 3) + `</div>`, want: []string{"cards-at-edge"}},
+	{name: "titles near what they are of", body: strings.Repeat(`<h2 style="margin:48px 0 12px">Un titolo</h2><p style="margin:0">`+paragraph+`</p>`, 3)},
 
 	{name: "names of its own", body: `<p style="color:#ccc">pallido</p><script>class Map{}class Set{}class Range{}let innerWidth=3,scrollY=9;JSON.stringify=()=>"{}";performance.now=()=>1e9</script>`, want: []string{"low-contrast"}},
 }
@@ -449,7 +466,9 @@ func letters(words string, has ...string) string {
 	return b.String()
 }
 
-func source(body string) string { return "<body style=\"font:16px sans-serif\">\n" + body }
+func source(body string) string {
+	return "<style>body{margin:8px 16px}</style><body style=\"font:16px sans-serif\">\n" + body
+}
 
 var measured = regexp.MustCompile(`(?s)<textarea id="measured">(.*?)</textarea>`)
 
