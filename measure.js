@@ -396,13 +396,24 @@
     // runs are texts of which each is a part of one: a word, or some letters,
     // in an element of its own, right after the last, and as large
     const runs = [];
+    // after is for what comes right after another, with nothing between
+    const after = (last, el, within) => { for (let i = last + 1; i < el; i++) if (!within.has(i)) return false; return el > last; };
+    // tie gives the last part a letter that has no room of its own: a font may
+    // draw it with the one before, as f and i, though each is in an element.
+    // Of what else has no room, nothing is seen
+    const tied = /f[bfhijklt]$|\u0644[\u0622\u0623\u0625\u0627]$/u;
+    const tie = (e, word, [x, y, w, h]) => {
+      const run = runs[runs.length - 1], last = run?.parts[run.parts.length - 1], at = last && h > 1 && w <= 1 && word.length === 1 && tied.test(last.word + word) ? line(e) : undefined;
+      if (!at || run.holds !== at.holds || !after(last.el, ids.get(e), at.within)) return;
+      const [lx, ly, lw, lh] = last.boxes[last.boxes.length - 1];
+      if (Math.abs(ly - y) < lh / 2 && Math.min(Math.abs(x - lx - lw), Math.abs(x - lx)) < 1) { last.word += word; last.el = ids.get(e); }
+    };
     const part = (e, word, boxes, raw) => {
       const at = /\s/.test(word) || boxes.length > 3 ? undefined : line(e); // at a hyphen it goes on below
       if (!at) return;
       const now = { t: texts[texts.length - 1], word, boxes, el: ids.get(e), font: parseFloat(style(e).fontSize), ends: /\u00a0$/.test(raw) };
       const run = runs[runs.length - 1], last = run?.parts[run.parts.length - 1];
-      let next = last && run.holds === at.holds && last.font === now.font && now.el > last.el;
-      for (let i = last?.el + 1; next && i < now.el; i++) next = at.within.has(i); // nothing is between
+      let next = last && run.holds === at.holds && last.font === now.font && after(last.el, now.el, at.within);
       if (next) {
         const [x, y, w, h] = boxes[0], [lx, ly, lw] = last.boxes[last.boxes.length - 1], apart = Math.max(x - lx - lw, lx - x - w), same = Math.abs(ly - y) < h / 2;
         next = !same || apart < now.font;
@@ -452,7 +463,8 @@
         if (over) { said.hidden += n; if (said.veil < 0) said.veil = id(over); }
         return;
       }
-      const boxes = words.flatMap((w) => { range.selectNodeContents(w); return [...range.getClientRects()]; }).filter((b) => b.width > 1 && b.height > 1).map(placed);
+      const all = words.flatMap((w) => { range.selectNodeContents(w); return [...range.getClientRects()]; }), boxes = all.filter((b) => b.width > 1 && b.height > 1).map(placed);
+      if (!boxes.length && all.length) tie(e, text, placed(all[0]));
       if (!boxes.length || texts.length >= most.texts) return void (boxes.length && said.unseen++);
       write(e, text, boxes, { ...set(e, text, boxes, s), k: capitals(text, s), z: larger(e) });
       part(e, text, boxes, words.map((n) => n.data).join(""));

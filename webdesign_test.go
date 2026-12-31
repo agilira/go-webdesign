@@ -92,7 +92,7 @@ func TestDeepPage(t *testing.T) {
 	if _, err := Check([]byte(page), Options{}); err != nil {
 		t.Fatal(err)
 	}
-	if took := time.Since(began); took > 2*time.Second {
+	if took := time.Since(began); !raced && took > 2*time.Second {
 		t.Errorf("took %v", took)
 	}
 }
