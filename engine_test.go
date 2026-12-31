@@ -32,6 +32,8 @@ const (
 	arrow     = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`
 	play      = `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 4 L20 12 L6 20 Z" fill="currentColor"/></svg>`
 	round     = `display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:#234;color:#fff;border:0;padding:0;box-sizing:border-box`
+	goesBy    = `<style>@keyframes g{to{transform:translateX(-50%)}}.w{overflow:hidden;width:600px}.r{width:1200px;animation:g 20s linear infinite}</style>`
+	blob      = `<script>addEventListener("DOMContentLoaded",()=>{const of=` + photoURL + `;document.querySelector("img").src=URL.createObjectURL(new Blob([Uint8Array.from(atob(of.split(",")[1]),(c)=>c.charCodeAt(0))],{type:"image/png"}))})</script>`
 	photoURL  = `'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFoAAAA8CAAAAADDbvKZAAAAL0lEQVR42u3MQREAAAwCIIPZP5cp9tlBANIzUavVarVarVar1Wq1Wq1Wq9Xqb/UA4Inx3dGgzpAAAAAASUVORK5CYII='` // 90 x 60
 	long      = "One line alone that goes on for more than a hundred letters, so that whoever gets to its end cannot find where the next begins"
 	goes      = "and the line goes on from half of the sentence, as a text does that was cut where the line ended, with no stop to close it"
@@ -159,7 +161,7 @@ var pages = []drawn{
 	{name: "a slow computer", slow: 400, body: strings.Repeat("<p>one</p>", 20), says: "elements were not looked at"},
 	{name: "a list that breaks", body: `<p style="color:#ccc">pallid</p><script>Array.prototype.includes=()=>{throw 1}</script>`, says: "places were not looked at"},
 	{name: "a browser with no toSorted", body: `<p style="color:#ccc">pallid</p><script>delete Array.prototype.toSorted</script>`, want: []string{"low-contrast"}},
-	{name: "transitions of everything", body: `<style>*{transition:all 1s;transition-behavior:allow-discrete}</style><p style="color:#ccc;pointer-events:none">pallid</p>`, want: []string{"low-contrast"}},
+	{name: "transitions of everything", body: `<style>*{transition:all 1s;transition-behavior:allow-discrete}</style><p style="color:#ccc;pointer-events:none">pallid</p>`, want: []string{"low-contrast", "moves-all"}},
 	{name: "drawings without end", body: strings.Repeat(`<button aria-label=a style="width:40px;height:40px;padding:0"><svg width=20 height=20>`+strings.Repeat(`<path d="M0 0h1"/>`, 20)+`</svg></button>`, 200) + `<button aria-label=a><svg width=20 height=20><path d="` + strings.Repeat("M1 1L9 9", 50000) + `"/></svg></button>`},
 	{name: "a drawing that takes all the time", body: `<script>let n=0;const f=SVGGeometryElement.prototype.isPointInStroke;SVGGeometryElement.prototype.isPointInStroke=function(p){if(n++<600){let x=1;for(let i=0;i<3e6;i++)x=Math.sqrt(x+i);window.kept=x}return f.call(this,p)}</script><button aria-label=a style="` + round + `">` + plus + `</button><p style="color:#ccc">pallid</p>`, want: []string{"low-contrast"}},
 	{name: "a line of links without end", body: `<p>` + strings.Repeat(`words + <a href="#">at</a> `, 4000) + `</p>`, want: []string{"line-long"}},
@@ -428,6 +430,83 @@ var pages = []drawn{
 	{name: "a page with a hole", body: `<p>` + paragraph + `</p><div style="height:1600px"></div><p>` + paragraph + `</p>`, want: []string{"page-gap"}},
 
 	{name: "names of its own", body: `<p style="color:#ccc">pallid</p><script>class Map{}class Set{}class Range{}let innerWidth=3,scrollY=9;JSON.stringify=()=>"{}";performance.now=()=>1e9</script>`, want: []string{"low-contrast"}},
+	{name: "a page that cannot be made larger", narrow: true, body: `<meta name="viewport" content="width=device-width,user-scalable=no"><p>Bread</p>`, want: []string{"zoom-barred"}, says: "`<meta name="},
+	{name: "a page that can", narrow: true, body: `<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5"><p>Bread</p>`},
+
+	{name: "a closed menu that is still there", body: `<style>.m{opacity:0;position:absolute;top:60px}.m.on{opacity:1}</style><button style="padding:8px 16px">Actions</button><div class=m><a href="#">Rename</a> <a href="#">Move</a></div>`, want: []string{"control-unseen"}, says: `"Rename" is not seen, and a finger or the Tab key finds it all the same, and 1 more with it`},
+	{name: "a closed menu that is not there", body: `<style>.m{position:absolute;top:60px;opacity:0}</style><div class=m style="visibility:hidden"><a href="#">Rename</a></div><div class=m style="pointer-events:none"><a href="#">Move</a></div><div class=m inert><a href="#">Copy</a></div>`},
+	{name: "buttons that show when their card is pointed at", body: `<style>.b{opacity:0;padding:8px 16px}@media (min-width:1px){.c:hover .b,.b:focus-visible{opacity:1}}</style><div class=c>A card <button class=b>Rename</button></div>`},
+	{name: "a nested style that shows them", body: `<style>.c{padding:9px;.b{opacity:0;padding:8px 16px}&:hover .b{opacity:1}}</style><div class=c>A card <button class=b>Rename</button></div>`},
+	{name: "a link to skip to the text", body: `<style>.k{position:absolute;opacity:0}.k:focus{opacity:1}</style><a class=k href="#a">To the text</a><p id=a>Bread</p>`},
+	{name: "a button seen as one goes down", body: `<style>.u{position:fixed;right:20px;bottom:20px;width:44px;height:44px;opacity:0}</style><button class=u aria-label=Up>` + plus + `</button><div style="height:300px">Bread</div><script>addEventListener("DOMContentLoaded",()=>{const b=document.querySelector(".u");b.style.opacity=1;__passing();b.style.opacity=""})</script>`},
+	{name: "a file asked for by a drawing", body: `<label style="position:relative;display:inline-block;padding:20px;border:1px solid">Your photo<input type=file style="position:absolute;inset:0;opacity:0"></label>`},
+
+	{name: "a round photo that gave way", body: `<div style="display:flex;width:300px"><img alt="Ada" src=` + photoURL + ` style="width:48px;min-width:0;height:48px;border-radius:50%;object-fit:cover"><p style="margin:0;flex:0 0 260px">Ada wrote this one evening</p></div>`, want: []string{"round-squashed"}, says: `"Ada" is round, and 40 x 48 px`},
+	{name: "letters in an oval on purpose", body: `<span style="display:inline-grid;place-items:center;width:32px;height:40px;border-radius:50%;background:#234;color:#fff">AL</span>`},
+	{name: "round things", body: `<img alt="Ada" src=` + photoURL + ` style="width:48px;height:48px;border-radius:50%;object-fit:cover"><span style="display:inline-block;border-radius:99px;background:#234;color:#fff;padding:6px 14px">New</span>`},
+
+	{name: "a photo with no size", body: blob + `<img alt="The room" style="width:100%"><p>Bread</p>`, want: []string{"image-unsized"}, says: `width="90" height="60"`},
+	{name: "a photo with its size", body: blob + `<img alt="The room" width=90 height=60 style="width:100%;height:auto"><p>Bread</p>`},
+	{name: "a photo with its shape", body: blob + `<img alt="The room" style="width:100%;aspect-ratio:3/2"><p>Bread</p>`},
+	{name: "a photo in a box with a shape", body: blob + `<div style="width:300px;aspect-ratio:3/2;overflow:hidden"><img alt="The room" style="width:100%"></div>`},
+
+	{name: "a slow button", body: `<style>a{display:inline-block;padding:12px 24px;background:#234;color:#fff;transition:background-color .6s .1s,opacity 2s}a:hover{background:#456}</style><a href="#">Reserve</a>`, want: []string{"moves-slow"}, says: "takes 700 ms"},
+	{name: "a button that comes in", body: `<style>a{display:inline-block;padding:12px 24px;background:#234;color:#fff;transition:opacity .8s,transform .8s,background-color .2s}a:hover{background:#456}</style><a href="#">Reserve</a>`},
+	{name: "a button that starts late", body: `<style>a{display:inline-block;padding:12px 24px;background:#234;color:#fff;transition:color .2s cubic-bezier(.4,0,1,1)}a:hover{color:#ddd}</style><a href="#">Reserve</a>`, want: []string{"moves-late"}},
+	{name: "a button that changes all", body: `<style>a{display:inline-block;padding:12px 24px;background:#234;color:#fff;transition:.2s}a:hover{color:#ddd}</style><a href="#">Reserve</a>`, want: []string{"moves-all"}},
+	{name: "a button that grows", body: `<style>a{display:inline-block;padding:12px 24px;background:#234;color:#fff;transition:padding .2s}a:hover{padding:12px 32px}</style><a href="#">Reserve</a>`, want: []string{"moves-layout"}, says: "its padding"},
+	{name: "a drawer that comes by its side", body: `<style>nav{position:fixed;top:0;left:-300px;width:280px;transition:left .3s}</style><nav><p>Bread</p></nav><p>Salt</p>`, want: []string{"moves-layout"}, says: "its left"},
+
+	{name: "a row that goes by", body: goesBy + `<div class=w><div class=r>Bread, salt and oil, and all that is on the table</div></div>`, want: []string{"moves-always", "moves-endless"}},
+	{name: "a row that stops", body: goesBy + `<style>.w:hover .r{animation-play-state:paused}@media (prefers-reduced-motion:reduce){.r{animation:none}}</style><div class=w><div class=r>Bread, salt and oil, and all that is on the table</div></div>`},
+	{name: "a photo that floats", body: `<style>@keyframes f{50%{transform:translateY(-10px)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}img{width:200px;animation:f 4s infinite}</style><img alt="The room" src=` + photoURL + `>`},
+	{name: "what waits", body: `<style>@keyframes s{to{rotate:1turn}}i{display:block;width:32px;height:32px;border:3px solid #234;border-radius:50%;animation:s 1s linear infinite}</style><i></i><p>On its way</p>`},
+	{name: "a title that comes in", body: `<style>@keyframes u{from{opacity:0;transform:translateY(20px)}}h1{animation:u .01s ease-out}</style><h1>Bread</h1>`, want: []string{"moves-always"}},
+	{name: "a title that fades in", body: `<style>@keyframes u{from{opacity:0}}h1{animation:u .01s ease-out}</style><h1>Bread</h1>`},
+	{name: "shown by a style in a style in a style", body: `<style>.act{opacity:0}.act{&:is(:where(.card):hover *){@media (min-width:1px){opacity:1}}}</style><div class=card style="padding:20px">A card <button class=act style="padding:8px 16px">Edit</button></div>`},
+	{name: "hidden while it is not pointed at", body: `<style>.card:not(:hover):not(:focus-within) .act{opacity:0}</style><div class=card style="padding:20px">A card <button class=act style="padding:8px 16px">Edit</button></div>`},
+	{name: "shown by a name with a colon in it", body: `<style>.o\:0{opacity:0}.h\:hover\:1:hover{opacity:1}</style><button class="o:0 h:hover:1">Edit</button>`},
+	{name: "shown by an animation", body: `<style>@keyframes in{to{opacity:1}}.act{opacity:0}.card:hover .act{animation:in .2s forwards}</style><div class=card style="padding:20px">A card <button class=act style="padding:8px 16px">Edit</button></div>`},
+	{name: "shown by what its style is written by", body: `<style>.act{opacity:var(--o,0)}.card:hover{--o:1}</style><div class=card style="padding:20px">A card <button class=act style="padding:8px 16px">Edit</button></div>`},
+	{name: "shown in a scope", body: `<style>.act{opacity:0}@scope (.card){:scope:hover .act{opacity:1}}</style><div class=card style="padding:20px">A card <button class=act style="padding:8px 16px">Edit</button></div>`},
+	{name: "shown after many styles", body: `<style>` + strings.Repeat(".no:hover{color:red}", 700) + `.act{opacity:0}.card:hover .act{opacity:1}</style><div class=card style="padding:20px">A card <button class=act style="padding:8px 16px">Edit</button></div>`},
+	{name: "a closed menu whose links answer", body: `<style>.m{opacity:0}.m a:hover{color:red}</style><div class=m><a href="#">Rename</a></div>`, want: []string{"control-unseen"}},
+	{name: "fast to come and slow to leave", body: `<style>a{display:inline-block;padding:12px 24px;background:#234;color:#fff;transition:background-color .5s}a:hover{background:#456;transition-duration:.12s}</style><a href="#">Reserve</a>`},
+	{name: "slow only to come", body: `<style>a{display:inline-block;padding:12px 24px;background:#234;color:#fff}a:hover{background:#456;transition:background-color .7s}</style><a href="#">Reserve</a>`, want: []string{"moves-slow"}, says: "takes 700 ms"},
+	{name: "a note that goes away", body: `<style>@keyframes out{to{opacity:0}}@media (prefers-reduced-motion:no-preference){.t{animation:out .25s ease-in 9s forwards}}</style><div class=t>Saved</div>`},
+	{name: "a round day of a month", body: `<style>b{display:inline-grid;place-items:center;width:46px;height:38px;border-radius:50%;background:#234;color:#fff}</style><b>12</b>`},
+	{name: "a circle that gave way", body: `<style>div{display:flex;width:200px}b{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#234;color:#fff}p{margin:0;flex:0 0 160px}</style><div><b>12</b><p>Bread and salt</p></div>`, want: []string{"round-squashed"}},
+	{name: "a row that goes by a sum", body: `<style>@keyframes g{to{transform:translate3d(calc(-50% - 1rem),0,0)}}@media (prefers-reduced-motion:reduce){.r{animation:none}}.w{overflow:hidden;width:600px}.r{width:1200px;animation:g 20s linear infinite}</style><div class=w><div class=r>Bread, salt and oil, and all that is on the table</div></div>`, want: []string{"moves-endless"}},
+	{name: "a row that is let go of", body: `<style>@media (prefers-reduced-motion:reduce){.r{animation:none}}@keyframes g{to{transform:translateX(-50%)}}.w{overflow:hidden;width:600px}.r{width:1200px;animation:g 20s linear infinite}.w:hover .r{animation:none}</style><div class=w><div class=r>Bread, salt and oil, and all that is on the table</div></div>`},
+	{name: "a photo over the page", body: blob + `<div style="position:fixed;top:0;left:0;width:300px"><div><div><div><div><div><img alt="The room" style="width:100%"></div></div></div></div></div></div><p>Bread</p>`},
+	{name: "a photo in rows of a grid", body: blob + `<div style="display:grid;grid-auto-rows:200px;width:300px"><div><div><div><div><div><img alt="The room" style="width:100%"></div></div></div></div></div></div><p>Bread</p>`},
+	{name: "a photo deep in a box with a height", body: blob + `<div style="height:300px"><div><div><div><div><div><img alt="The room" style="width:300px"></div></div></div></div></div></div><p>Bread</p>`},
+	{name: "a photo no taller than so much", body: blob + `<img alt="The room" style="width:300px;max-height:200px"><p>Bread</p>`},
+	{name: "sheets without end", body: `<p style="color:#ccc">pallid</p><style>p:hover{color:red}</style><script>StyleSheetList.prototype[Symbol.iterator]=function*(){for(;;)yield document.styleSheets[0]}</script>`, want: []string{"low-contrast"}},
+	{name: "a selector without end", body: `<p style="color:#ccc">pallid</p><style>p:hover{color:red}</style><script>Object.defineProperty(CSSStyleRule.prototype,"selectorText",{get(){return ":hover".repeat(1e6)}})</script>`, want: []string{"low-contrast"}},
+	{name: "a curve out of the world", body: `<style>p{color:#ccc;transition:color .2s cubic-bezier(.1,1e20,.3,1)}</style><p>pallid</p>`, want: []string{"low-contrast"}},
+	{name: "one of the one before that stops", body: `<marquee width=600 onmouseover="this.stop()">Bread, salt and oil</marquee>`},
+	{name: "a photo in a box tall enough", body: blob + `<div style="min-height:420px"><img alt="The room" style="width:300px"></div><p>Bread</p>`},
+	{name: "a wheel that turns", body: `<style>@keyframes s{to{rotate:1turn}}i{display:block;width:80px;height:80px;border:3px solid #234;border-radius:50%;rotate:45deg;animation:s 1s linear infinite}</style><i></i><p>On its way</p>`},
+	{name: "a link that slides from over the page", body: `<style>.k{position:absolute;top:-60px;padding:10px;transition:top .2s}.k:focus{top:10px}</style><a class=k href="#a">To the text</a><p id=a>Bread</p>`},
+	{name: "hidden while it is not one of two", body: `<style>.card:not(:hover,:focus-within) .act{opacity:0}</style><div class=card style="padding:20px">A card <button class=act style="padding:8px 16px">Edit</button></div>`},
+	{name: "hidden while it is not one of two in one", body: `<style>.card:not(:is(:hover,:focus-within)) .act{opacity:0}</style><div class=card style="padding:20px">A card <button class=act style="padding:8px 16px">Edit</button></div>`},
+	{name: "hidden while nothing in it has the focus", body: `<style>.card:not(:hover):not(:has(:focus-visible)) .act{opacity:0}</style><div class=card style="padding:20px">A card <button class=act style="padding:8px 16px">Edit</button></div>`},
+	{name: "a closed menu beside links that dim", body: `<style>.m{opacity:0}nav:hover > :not(:hover){opacity:.5}</style><nav><a href="#">Bread</a> <a href="#">Salt</a></nav><div class=m><a href="#">Rename</a></div>`, want: []string{"control-unseen"}},
+	{name: "a closed menu beside a component that answers", body: `<style>.m{opacity:0}:host(:hover){color:red}::slotted(a:hover){color:red}</style><nav><a href="#">Bread</a> <a href="#">Salt</a></nav><div class=m><a href="#">Rename</a></div>`, want: []string{"control-unseen"}},
+	{name: "a button shown to who did not ask for less", body: `<style>.act{opacity:0}@media not (prefers-reduced-motion:reduce){.card:hover .act{opacity:1}}</style><div class=card style="padding:20px">A card <button class=act style="padding:8px 16px">Edit</button></div>`},
+	{name: "a button shown on paper", body: `<style>@media print{.act:hover{opacity:1}}.act{opacity:0}</style><div class=card style="padding:20px">A card <button class=act style="padding:8px 16px">Edit</button></div>`, want: []string{"control-unseen"}},
+	{name: "slow only as it has the focus", body: `<style>a{display:inline-block;padding:12px 24px;background:#234;color:#fff;transition:background-color .15s}a:hover{background:#456}a:focus{transition:outline-offset .4s;outline-offset:4px}</style><a href="#">Reserve</a>`},
+	{name: "slow only as one leaves", body: `<style>a{display:inline-block;padding:12px 24px;background:#234;color:#fff;}a:hover{background:#456}a:not(:hover){transition:background-color .6s}</style><a href="#">Reserve</a>`},
+	{name: "slow, and at once for who asks", body: `<style>a{display:inline-block;padding:12px 24px;background:#234;color:#fff;transition:background-color .7s}a:hover{background:#456}@media (prefers-reduced-motion:reduce){a:hover{transition:none}}</style><a href="#">Reserve</a>`, want: []string{"moves-slow"}},
+	{name: "slow, but not when pressed", body: `<style>a{display:inline-block;padding:12px 24px;background:#234;color:#fff;transition:background-color .7s}a:hover{background:#456}a:active{transition-duration:0s}</style><a href="#">Reserve</a>`, want: []string{"moves-slow"}},
+	{name: "slow by what is written elsewhere", body: `<style>a{display:inline-block;padding:12px 24px;background:#234;color:#fff;--d:.7s;transition:background-color .1s}a:hover{background:#456;transition:background-color var(--d)}</style><a href="#">Reserve</a>`},
+	{name: "a note that comes and goes", body: `<style>@keyframes t{0%,100%{opacity:0}10%,90%{opacity:1}}@media (prefers-reduced-motion:no-preference){.t{animation:t 9s -3s ease-in}}</style><div class=t>Saved</div>`},
+	{name: "a circle by its shape", body: `<style>div{display:flex;width:200px}b{display:grid;place-items:center;width:48px;height:40px;min-height:40px;max-height:40px;aspect-ratio:1;border-radius:50%;background:#234;color:#fff}</style><div><b>12</b></div>`, want: []string{"round-squashed"}},
+	{name: "a photo in a page as tall as the window", body: blob + `<div style="min-height:100vh"><img alt="The room" style="width:300px"><p>Bread</p></div>`, want: []string{"image-unsized"}},
+	{name: "a photo in a page of three rows", body: blob + `<div style="display:grid;grid-template-rows:auto 1fr auto;min-height:100vh"><header>Salt</header><main><img alt="The room" style="width:300px"><p>Bread</p></main><footer>Oil</footer></div>`, want: []string{"image-unsized"}},
+	{name: "a photo over a text in a box with a height", body: blob + `<div style="height:300px"><img alt="The room" style="width:300px"><p>Bread</p></div>`, want: []string{"image-unsized"}},
+	{name: "a page of the one before", body: `<marquee width=600>Bread, salt and oil</marquee>`, want: []string{"moves-endless"}},
 }
 
 // kept gives the pages of testdata/good.txt, on which there is nothing to

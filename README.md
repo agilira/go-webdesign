@@ -27,6 +27,10 @@ go-webdesign looks at a page in the browser that shows it and says what anyone w
 | `title-too-large` `sizes-flat` | a long title that takes most of the window, titles as small as the text |
 | `off-system` | a font, a colour, a size or a corner that is not of your design system, when `Options.System` tells it |
 | `field-small` | a field that makes a phone draw nearer, and stay there |
+| `control-unseen` `zoom-barred` | a closed menu that a finger and the Tab key still find, a page a phone may not make larger |
+| `round-squashed` `image-unsized` | a round photo that became an oval, a photo that moves the page when it comes |
+| `moves-endless` `moves-always` | words that go by with nothing to stop them, movement also for who asked for less |
+| `moves-layout` `moves-slow` `moves-late` `moves-all` | advice on what answers a finger: by moving the page around it, late, or slowly |
 | `button-padding` `icon-off-centre` `target-small` | buttons without room, icons off their centre, controls too small to hit |
 
 ## Quick start
@@ -68,6 +72,8 @@ It works in WebKit and in Chromium. The two draw letters a few pixels apart, and
 ## A page is not trusted
 
 The script runs where the page does, and a page can answer in its place. Measures are data: their size and number are bounded, every number and index is checked, and a page that lies changes nothing but its own report. Words and tags of the page are cleaned, cut and put between quotes, apart from what to do, which always comes from the rules.
+
+How a page moves is read in its styles. Those a browser does not let a page read, of another site or linked from a file opened as such, are left out, and so is one whose use cannot be told, as `::part()` of a component: `Report.Sealed` says so.
 
 What was not looked at is said: elements past the first 5000, places there was no time for, findings past the first 40, text on a picture or a shade where it may be read or not. On a shade, a pattern, a glass or a photo, text is judged between the darkest and the palest there may be behind it, and is wrong when it cannot be read on either. What is left to be looked at is in `Report.Look`: the words, the line, the box in the page and the picture under them, for a screenshot of that place alone.
 

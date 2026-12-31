@@ -79,6 +79,7 @@ type look struct {
 	Family     string    `json:"ff"`
 	Corner     float64   `json:"rad"` // px, of the roundest
 	Edge       []float64 `json:"bc"`  // the colour of its border
+	Oval       bool      `json:"ov"`  // round by half of its size, whatever that is
 }
 
 type element struct {
@@ -97,6 +98,10 @@ type element struct {
 	Ornament bool        `json:"o"`
 	Words    string      `json:"w"`
 	Layer    int         `json:"y"` // it opens over the page: 1 a menu, 2 a dialog
+	Motion   int         `json:"m"` // its place in Motions, from 1, 0 for none
+	Reached  bool        `json:"h"` // a control not seen that a key and a finger find
+	Answers  bool        `json:"v"` // not seen until it is pointed at, or holds the focus
+	Square   bool        `json:"c"` // as wide as tall by its style
 
 	box    box
 	look   *look
@@ -172,15 +177,16 @@ type pair struct {
 }
 
 type picture struct {
-	El     int     `json:"e"`
-	Width  float64 `json:"w"`
-	Height float64 `json:"h"`
-	BoxW   float64 `json:"bw"`
-	BoxH   float64 `json:"bh"`
-	Ground string  `json:"g"` // for one put behind by a style, how it fills its box
-	Name   string  `json:"n"`
-	State  int     `json:"q"` // 0 there, 1 missing, 2 on its way
-	Vector bool    `json:"v"`
+	El      int     `json:"e"`
+	Width   float64 `json:"w"`
+	Height  float64 `json:"h"`
+	BoxW    float64 `json:"bw"`
+	BoxH    float64 `json:"bh"`
+	Ground  string  `json:"g"` // for one put behind by a style, how it fills its box
+	Name    string  `json:"n"`
+	State   int     `json:"q"` // 0 there, 1 missing, 2 on its way
+	Vector  bool    `json:"v"`
+	Unsized int     `json:"r"` // when it takes no room until it comes, what it moves is in this, from 1; 0 when it does
 
 	fit string
 }
@@ -190,6 +196,37 @@ type icon struct {
 	Host   int       `json:"h"`
 	Drawn  []float64 `json:"d"`
 	Middle []float64 `json:"m"` // of its weight
+}
+
+// motion is how an element changes, and how it moves by itself.
+type motion struct {
+	Eases list[ease]   `json:"t"`
+	Plays list[course] `json:"a"`
+}
+
+// ease is how what a style names changes, when it does.
+type ease struct {
+	Of      string    `json:"p"`
+	Takes   float64   `json:"d"` // ms, its wait too
+	Curve   []float64 `json:"e"` // nil for steps, and the like
+	Answers []string  `json:"a"` // what changes so when it is pointed at, pressed, or holds the focus
+}
+
+// course is an animation.
+type course struct {
+	Of    []string  `json:"p"` // what it changes
+	Takes float64   `json:"d"` // ms, 0 when it goes by the scroll
+	Times float64   `json:"n"` // 0 without end
+	Curve []float64 `json:"e"`
+	Far   float64   `json:"g"` // px it goes
+	Comes bool      `json:"c"` // from nothing
+	Stops bool      `json:"z"` // when it is pointed at, or holds the focus
+}
+
+// port is what a page says of its window, and the tag it says it in.
+type port struct {
+	At   int    `json:"r"`
+	Says string `json:"c"`
 }
 
 type page struct {
@@ -212,6 +249,11 @@ type page struct {
 	Pictures list[picture] `json:"pictures"`
 	Icons    list[icon]    `json:"icons"`
 	Errors   []string      `json:"errors"`
+	Motions  list[motion]  `json:"motions"`
+	Port     port          `json:"port"`
+	Calm     bool          `json:"calm"`   // it moves less for who asked for it
+	Sealed   bool          `json:"sealed"` // a style of it could not be read
+	Vague    bool          `json:"vague"`  // what one of them is for could not be told
 }
 
 // list is read one by one, and left at the first past what is looked at of
@@ -252,7 +294,7 @@ func parse(data []byte) (*page, error) {
 	if len(p.Texts) > maxTexts {
 		return nil, tooLarge(len(data))
 	}
-	for _, check := range []func() error{p.checkWindow, p.checkStyles, p.checkEls, p.checkTexts, p.checkPictures} {
+	for _, check := range []func() error{p.checkWindow, p.checkStyles, p.checkMotions, p.checkEls, p.checkTexts, p.checkPictures} {
 		if err := check(); err != nil {
 			return nil, err
 		}
@@ -342,12 +384,33 @@ func (p *page) checkTints() error {
 	return nil
 }
 
+func (p *page) checkMotions() error {
+	if i := slices.IndexFunc(p.Motions, func(m motion) bool { return !m.valid() }); i >= 0 {
+		return invalid("motion", i)
+	}
+	return nil
+}
+
+const maxMotions = 8 // of an element
+
+func (m motion) valid() bool {
+	return len(m.Eases) <= maxMotions && len(m.Plays) <= maxMotions &&
+		!slices.ContainsFunc(m.Eases, func(e ease) bool { return !isCurve(e.Curve) || !fits(0, maxNumber, e.Takes) }) &&
+		!slices.ContainsFunc(m.Plays, func(a course) bool { return !isCurve(a.Curve) || !fits(0, maxNumber, a.Takes, a.Times, a.Far) })
+}
+
+// isCurve is for the four numbers of a cubic-bezier, or none: it does not go
+// back in time.
+func isCurve(c []float64) bool {
+	return len(c) == 0 || len(c) == 4 && fits(0, 1, c[0], c[2]) && fits(-maxNumber, maxNumber, c[1], c[3])
+}
+
 // checkEls wants every parent before what it holds: there is no circle to
 // walk, and what comes down from it is there already.
 func (p *page) checkEls() error {
 	for i := range p.Els {
 		e := &p.Els[i]
-		if e.Parent < -1 || e.Parent >= i || e.Style < 0 || e.Style >= len(p.Styles) || !e.place(p.Tints) {
+		if e.Parent < -1 || e.Parent >= i || e.Style < 0 || e.Style >= len(p.Styles) || !e.place(p) {
 			return invalid("element", i)
 		}
 		e.look = &p.Styles[e.Style]
@@ -361,9 +424,9 @@ func (p *page) checkEls() error {
 }
 
 // place is false for an element that cannot be.
-func (e *element) place(tints []shades) (ok bool) {
+func (e *element) place(p *page) (ok bool) {
 	e.box, ok = toBox(e.RawBox)
-	return ok && e.Tag != "" && e.Layer >= 0 && e.Layer <= aDialog && e.checkExtras(tints)
+	return ok && e.Motion >= 0 && e.Motion <= len(p.Motions) && e.Tag != "" && e.Layer >= 0 && e.Layer <= aDialog && e.checkExtras(p.Tints)
 }
 
 // inherit is what comes to an element from what it is in, there already.
@@ -474,7 +537,7 @@ func (p *page) checkPictures() error {
 		} else {
 			x.fit = x.Ground
 		}
-		if !p.has(x.El) || !fits(-maxNumber, maxNumber, x.Width, x.Height, x.BoxW, x.BoxH) {
+		if !p.has(x.El) || x.Unsized < 0 || x.Unsized > len(p.Els) || !fits(-maxNumber, maxNumber, x.Width, x.Height, x.BoxW, x.BoxH) {
 			return invalid("picture", i)
 		}
 	}

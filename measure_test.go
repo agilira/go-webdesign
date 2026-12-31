@@ -133,6 +133,20 @@ var measuredPages = []facts{
 	{"cut with dots", placed("text-overflow:ellipsis", ""), map[string]string{"look.2.e": `true`}},
 	{"cut at some lines", placed("display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2", ""), map[string]string{"look.2.e": `true`}},
 
+	{"how a thing changes", `<style>a{transition:color .2s ease-in 50ms,padding 1s steps(4),opacity 0s}a:hover{color:red;padding:9px;opacity:0}</style><a href="#">x</a>`, map[string]string{"els.2.m": `1`, "motions": `[{"t":[{"p":"color","d":250,"e":[0.42,0,1,1],"a":["color"]},{"p":"padding","d":1000,"a":["padding-top","padding-right","padding-bottom","padding-left"]}]}]`}},
+	{"a change nothing asks for", `<style>a{transition:color .2s cubic-bezier(.1,-.2,.3,1.5)}.hover{color:red}a:hover::after{color:red}</style><a href="#" class=x>x</a>`, map[string]string{"motions.0.t.0.a": `[]`, "motions.0.t.0.e": `[0.1,-0.2,0.3,1.5]`}},
+	{"no change", placed("transition:color 0s", ""), map[string]string{"els.2.m": `null`, "motions": `[]`}},
+	{"how a thing moves", `<style>@keyframes g{from{transform:translate(10px,5%)}to{transform:translateX(-50%);opacity:1}}div{animation:g 2s linear 3}</style>` + placed("", ""), map[string]string{"motions": `[{"a":[{"p":["transform","opacity"],"d":2000,"n":3,"e":[0,0,1,1],"g":110}]}]`}},
+	{"from where it is", `<style>@keyframes g{to{top:70px}}div{animation:g 2s infinite}div:hover{animation-play-state:paused}</style>` + placed("", ""), map[string]string{"motions.0.a.0.n": `0`, "motions.0.a.0.g": `70`, "motions.0.a.0.z": `true`}},
+	{"one that waits", `<style>@keyframes g{to{top:70px}}div{animation:g 2s infinite paused}</style>` + placed("", ""), map[string]string{"motions": `[]`}},
+	{"calm for who asks", `<style>@media (prefers-reduced-motion:reduce){p{color:red}}</style>`, map[string]string{"calm": `true`, "sealed": `false`}},
+	{"calm by a script", `<script>matchMedia("(prefers-reduced-motion:reduce)")</script>`, map[string]string{"calm": `true`}},
+	{"not calm", `<p>Bread</p>`, map[string]string{"calm": `false`, "sealed": `false`}},
+	{"a style of another site", `<style>p{color:red}</style><script>Object.defineProperty(CSSStyleSheet.prototype,"cssRules",{get(){throw 1}})</script>`, map[string]string{"sealed": `true`}},
+	{"what it says of its window", `<meta name=viewport content="width=300"><meta name=Viewport content=" maximum-scale=1 ">`, map[string]string{"port.c": `"maximum-scale=1"`}},
+	{"an oval", placed("border-radius:50%", ""), map[string]string{"look.2.ov": `true`}},
+	{"no oval", placed("border-radius:50% 50% 50% 20%", ""), map[string]string{"look.2.ov": `null`}},
+
 	// 100 + its line 2 + left 10 + margin 7; 30 + padding 4 + 2 + lines 5 + 5
 	{"a ::before laid by itself", before("border:2px solid", "position:absolute;left:10px;top:20px;width:30px;height:40px;padding:1px 2px 3px 4px;border:5px solid;margin:6px 0 0 7px"), map[string]string{"els.2.g": `[{"b":[119,128,46,54],"p":1,"q":0}]`, "tints": `[[[[0,0,0,1]]]]`}},
 	{"a ::before of nothing", before("", "content:none;position:absolute;inset:0"), map[string]string{"els.2.g": `null`}},

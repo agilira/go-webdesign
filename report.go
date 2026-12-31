@@ -35,6 +35,8 @@ const (
 	Broken Level = iota
 	// Flaw is what makes a page harder to read or to use.
 	Flaw
+	// Advice is what would be better otherwise, and is no mistake.
+	Advice
 )
 
 // Finding is one thing wrong with a page. Words, Other and Tag are the
@@ -84,6 +86,7 @@ type Report struct {
 	Look     []Place   // where the first of them are, to be looked at
 	Awaited  int       // pictures that had not come yet
 	More     int       // findings past those told
+	Sealed   bool      // a style of the page could not be read, or told what it is for: some of how it moves is not known
 }
 
 const (
@@ -103,7 +106,7 @@ func Check(measures []byte, o Options) (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
-	r := Report{Left: p.Left, Unseen: p.Unseen}
+	r := Report{Left: p.Left, Unseen: p.Unseen, Sealed: p.Sealed || p.Vague}
 	for _, x := range p.Pictures {
 		if x.State == 2 {
 			r.Awaited++
@@ -139,9 +142,11 @@ type hit struct {
 	el           int
 	what         string
 	words, other string
-	minor        bool   // less than what the rule is for
-	fix          string // in the place of the rule's
-	each         bool   // an element may be told of more than once
+	minor        bool     // less than what the rule is for
+	fix          string   // in the place of the rule's
+	each         bool     // an element may be told of more than once
+	many         int      // how many are so, when one speaks for all
+	in           *element // what is no part of the page, in the place of el: its tag is told
 }
 
 func (j *judge) found(r rule, h hit) {
@@ -149,12 +154,14 @@ func (j *judge) found(r rule, h hit) {
 	if h.el < 0 {
 		most = maxError
 	}
-	f := Finding{Rule: r.id, Level: r.level, Fix: cmp.Or(h.fix, r.fix), What: h.what, Words: clean(h.words, most), Other: clean(h.other, maxWords), Count: 1, each: h.each}
+	f := Finding{Rule: r.id, Level: r.level, Fix: cmp.Or(h.fix, r.fix), What: h.what, Words: clean(h.words, most), Other: clean(h.other, maxWords), Count: max(1, h.many), each: h.each}
 	if h.minor {
 		f.Level = Flaw
 	}
 	if h.el >= 0 {
 		j.locate(&f, j.Els[h.el])
+	} else if h.in != nil {
+		j.locate(&f, *h.in)
 	}
 	told := 0 // of this rule: none leaves no room for the others
 	for i := range j.report.Findings {
@@ -274,6 +281,9 @@ func (r Report) String() string {
 		if x.n > 0 {
 			lines = append(lines, fmt.Sprintf("Not told: %d %s.", x.n, x.what))
 		}
+	}
+	if r.Sealed {
+		lines = append(lines, "Not told: a style of the page cannot be read, or what it is for: how it moves is not all known.")
 	}
 	for _, p := range r.Look {
 		lines = append(lines, "  "+p.String())

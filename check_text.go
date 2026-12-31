@@ -45,7 +45,7 @@ const (
 // cut says how a text is not all in a box, and which.
 func (p *page) cut(t text) (why string, by int) {
 	holds := p.holder(t.El)
-	if t.Field || !t.Read || p.root(holds) || p.Els[holds].unseen() {
+	if t.Field || !t.Read || p.root(holds) || p.Els[holds].unseen() || p.Els[holds].Tag == marquee {
 		return "", -1
 	}
 	font := p.Els[t.El].look.Font

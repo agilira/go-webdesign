@@ -13,7 +13,7 @@
 // scripts did wrong, as text.
 (() => {
   // What a page names its own way later is taken now.
-  const { Map, Set, Math, String, Number, Range, CSSStyleSheet, DOMPoint, DOMMatrix, WeakSet, WeakMap, Node, Element, HTMLElement, Document, DocumentFragment, ShadowRoot, Image, Promise, setTimeout, parseFloat, innerWidth, innerHeight } = window;
+  const { Map, Set, Math, String, Number, Range, CSSStyleSheet, DOMPoint, DOMMatrix, WeakSet, WeakMap, Node, Element, HTMLElement, Document, DocumentFragment, ShadowRoot, Image, Promise, setTimeout, parseFloat, innerWidth, innerHeight, CSSKeyframesRule, RegExp } = window;
   const now = performance.now.bind(performance), context = HTMLCanvasElement.prototype.getContext;
   const style = getComputedStyle.bind(window), scroll = scrollTo.bind(window);
   const most = { els: 5000, texts: 1500, boxes: 20, deep: 40, pairs: 40, icons: 60, ms: 1500 };
@@ -35,6 +35,7 @@
     ["tagName", "children", "getAttribute", "matches", "closest", "checkVisibility", "getBoundingClientRect", "shadowRoot", "clientWidth", "clientHeight", "clientLeft", "clientTop", "scrollWidth", "scrollHeight"].map((n) => ask(Element, n));
   const nextTo = ask(Element, "nextElementSibling"), nodesOf = ask(Node, "childNodes"), parentOf = ask(Node, "parentElement"), rootOf = ask(Node, "getRootNode"), placerOf = ask(HTMLElement, "offsetParent"), says = ask(HTMLElement, "innerText");
   const moves = ask(Element, "getAnimations"), htmlOf = ask(Document, "documentElement"), bodyOf = ask(Document, "body");
+  const typed = getOwnPropertyDescriptor(Element.prototype, "computedStyleMap") && ask(Element, "computedStyleMap"), linked = either("styleSheets");
   const front = either("elementsFromPoint"), sheets = either("adoptedStyleSheets"), inDocument = ask(Document, "querySelectorAll"), inRoot = ask(DocumentFragment, "querySelectorAll");
   const dress = (root, all) => apply(getOwnPropertyDescriptor((root === document ? Document : ShadowRoot).prototype, "adoptedStyleSheets").set, root, [all]);
   const shadowHost = ask(ShadowRoot, "host"), slotOf = ask(window.Text, "assignedSlot"), nextOf = ask(Element, "assignedSlot");
@@ -148,6 +149,7 @@
     dash: s.borderTopStyle === "dashed" || undefined, // a place to drop a file in
     ls: spaced(s) || undefined,
     ff: short(/^\s*("[^"]*"|'[^']*'|[^,]*)/.exec(s.fontFamily)[1].replace(/["']/g, ""), 80),
+    ov: ["TopLeft", "TopRight", "BottomRight", "BottomLeft"].every((x) => s[`border${x}Radius`].split(" ").every((r) => /%$/.test(r) && parseFloat(r) >= 50)) || undefined, // round by half of it, whatever it is
     rad: Math.max(...["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map((x) => { const r = s[`border${x}Radius`].split(" ")[0]; return r.endsWith("%") ? (parseFloat(r) ? 1e4 : 0) : round(parseFloat(r)); })) || undefined, // of its size is taken for as round as can be
     bc: border(s),
     s: s.visibility !== "visible" || undefined, // not there to be seen
@@ -162,6 +164,116 @@
     const key = stringify(all);
     if (!tints.has(key)) tints.set(key, [tints.size, all]);
     return tints.get(key)[0];
+  };
+
+  // listed are the parts of a list of a style, those in brackets whole
+  const listed = (v) => (v.match(/(?:\((?:[^()]|\([^()]*\))*\)|[^,()])+/g) ?? []).map((x) => x.trim());
+  const lasts = (v) => (parseFloat(v) || 0) * (/ms$/.test(v) ? 1 : 1000);
+  // curve is a way to go from a start to an end, by the four numbers of a
+  // cubic-bezier; nothing for one in steps, or of many
+  const curves = new Map([["ease", [0.25, 0.1, 0.25, 1]], ["ease-in", [0.42, 0, 1, 1]], ["ease-out", [0, 0, 0.58, 1]], ["ease-in-out", [0.42, 0, 0.58, 1]], ["linear", [0, 0, 1, 1]]]);
+  const curve = (v) => curves.get(v) ?? (/^cubic-bezier\(/.test(v) ? v.slice(13).split(",").map((n) => round(parseFloat(n))) : undefined);
+  // steps is how far across and down a frame puts what it moves, as written
+  const words = (v) => v.match(/(?:\((?:[^()]|\([^()]*\))*\)|[^\s()])+/g) ?? [];
+  const steps = (s) => {
+    const all = [["left", "0"], ["marginLeft", "0"], ["0", "top"], ["0", "marginTop"]].filter((x) => x.some((n) => s[n])).map((x) => x.map((n) => s[n] || "0"));
+    if (s.translate) all.push(words(s.translate));
+    for (const [, way, by] of s.transform.matchAll(/translate(X|Y|3d)?\(((?:[^()]|\([^()]*\))*)\)/g)) all.push(way === "Y" ? ["0", by] : by.split(","));
+    return all;
+  };
+  // of is the first of what a page lists, by its place: it may have changed
+  // how a list is gone through
+  const of = (list, most) => { const all = []; for (let i = 0; i < Math.min(list?.length || 0, most); i++) all.push(list[i]); return all; };
+
+  // styles is what the sheets of a page say of what moves in it: what answers
+  // to being pointed at, pressed or given the focus, and by what; what the
+  // frames of an animation change, and how far they go; whether it is calm for
+  // who asked for less, and whether some of it cannot be read, or, when vague,
+  // told. A sheet of fonts alone is no loss.
+  const lessMotion = ["prefers", "reduced", "motion"].join("-"); // written so, or this would be found in a page it is put in
+  const asks = /\\.|:(?:hover|active|focus(?:-visible|-within)?)(?![\w-])/g; // a name may have one in it, after a backslash
+  // then is a selector as if what it asks for were so: what is asked is as
+  // anything is, and what is for when it is not so is for this. It is nothing
+  // when it asks for none; over is whether it is for what is pointed at, and
+  // off for what is not
+  const then = (selector) => {
+    let to = "", over = false, off = false, asked = false;
+    for (let i = 0; i < selector.length; ) {
+      if (selector.startsWith(":not(", i)) {
+        let end = i + 5;
+        for (let open = 1; open && end < selector.length; end++) open += selector[end] === "(" ? 1 : selector[end] === ")" ? -1 : 0;
+        const said = selector.slice(i, end), not = [...said.matchAll(asks)].some(([x]) => x[0] !== "\\");
+        off ||= not;
+        to += not ? ":is(*)" : said;
+        i = end;
+      } else {
+        const next = selector.indexOf(":not(", i), end = next < 0 ? selector.length : next;
+        to += selector.slice(i, end).replace(asks, (x) => { if (x[0] === "\\") return x; asked = true; over ||= x === ":hover"; return ":is(*)"; });
+        i = end;
+      }
+    }
+    return asked || off ? { to, over, off } : undefined;
+  };
+  const styles = (roots) => {
+    const said = { answers: new Map(), frames: new Map(), calm: false, sealed: false, vague: false }, until = now() + most.ms / 3;
+    let left = 20000, kept = 100000;
+    const calms = (media) => { said.calm ||= (media ?? "").includes(lessMotion); };
+    const framed = (rule) => {
+      const names = new Set(), at = [];
+      let comes;
+      for (const { style: s, keyText } of of(rule.cssRules, 100)) {
+        for (const name of of(s, 100)) if (!/^animation/.test(name)) names.add(name);
+        at.push(steps(s));
+        if (s.opacity === "" || s.opacity >= 0.5) continue;
+        if (/(^|, *)(0%|from)/.test(keyText)) comes ??= true;
+        if (/100%|to/.test(keyText)) comes = false; // it goes away
+      }
+      said.frames.set(rule.name, { names: [...names], at, comes: comes || undefined });
+    };
+    // answer finds what a style is for once it is pointed at. Of one that
+    // cannot be told, it matters only if it may show something, or stop it
+    const answer = (selector, { style: s }, root) => {
+      if (!s.length) return;
+      const lost = () => { said.vague ||= of(s, 200).some((n) => /^(opacity|all|animation|--)/.test(n)); };
+      if (selector.length > 2000) return lost();
+      const is = then(selector);
+      if (!is) return;
+      if (/::(slotted|part)|:host|:scope/.test(is.to)) return lost(); // it goes out of where it is written
+      let all;
+      try { all = (root === document ? inDocument : inRoot)(root, is.to); } catch { return lost(); }
+      const one = { names: new Set(of(s, 200)), s, over: is.over, off: is.off };
+      for (const e of of(all, kept)) {
+        if (!said.answers.has(e)) said.answers.set(e, []);
+        said.answers.get(e).push(one);
+        kept--;
+      }
+      if (kept <= 0) said.vague = true;
+    };
+    const read = (rules, root, holds, deep = 0) => {
+      for (const rule of of(rules, 20000)) {
+        if (left-- < 0 || deep > 20 || now() > until) return void (said.vague = true);
+        const media = rule.media?.mediaText;
+        calms(media);
+        if (/^\s*print\s*$/.test(media) || (media?.includes(lessMotion) && /reduce\s*\)/.test(media) && !/\bnot\b/.test(media))) continue; // not for this window
+        if (rule.styleSheet) open(rule.styleSheet, root, deep + 1);
+        else if (rule instanceof CSSKeyframesRule) framed(rule);
+        else {
+          const mine = rule.selectorText, all = !mine ? holds : !holds ? mine : mine.includes("&") ? mine.replaceAll("&", `:is(${holds})`) : `:is(${holds}) ${mine}`;
+          if (all && rule.style) answer(all, rule, root); // one with no selector is of what it is in
+          if (rule.cssRules) read(rule.cssRules, root, /scope/i.test(rule.constructor.name) ? ":scope" : all, deep + 1);
+        }
+      }
+    };
+    const open = (sheet, root, deep) => {
+      if (sheet.disabled) return;
+      calms(sheet.media?.mediaText);
+      let rules;
+      try { rules = sheet.cssRules; } catch { said.sealed ||= !/font/i.test(sheet.href ?? ""); return; }
+      read(rules, root, undefined, deep); // none while it is on its way
+    };
+    for (const root of of(roots, 5000)) for (const sheet of [...of(linked(root), 500), ...of(sheets(root), 500)]) try { open(sheet, root); } catch { said.vague = true; }
+    for (const e of inDocument(document, "script:not([src])")) calms(e.textContent);
+    return said;
   };
 
   // extras is where a ::before and an ::after of e are, when laid out by
@@ -356,6 +468,73 @@
       for (const x of all.reverse()) quiets.set(x, is ||= !aloud(x));
       return is;
     };
+    const book = styles(roots), motions = new Map();
+    // answers are what the styles say of e when it is pointed at
+    const answers = (e) => book.answers.get(e) ?? [];
+    // turned says whether, when e or what it is in is pointed at, a style has
+    // some names, or changes what others may be written by
+    const turned = (e, is) => {
+      if (answers(e).some(is)) return true;
+      for (let i = 0; e && i < most.deep; e = up(e), i++) if (answers(e).some((x) => [...x.names].some((n) => /^--(?!tw-)|^all$/.test(n)))) return true;
+      return false;
+    };
+    // changes says whether a transition on some names is one on a property
+    const changes = (of, name) => of === "all" || of === name || name.startsWith(of + "-") || (/^border-(color|width)$/.test(of) && name.startsWith("border-") && name.endsWith(of.slice(6))) || (of === "inset" && /^(top|right|bottom|left)$/.test(name));
+    // eased is how e changes when it is pointed at: what is said for then goes
+    // over what is said for always, that is of when one leaves it
+    const eased = (e, s) => {
+      const by = { transitionProperty: s.transitionProperty, transitionDuration: s.transitionDuration, transitionDelay: s.transitionDelay, transitionTimingFunction: s.transitionTimingFunction };
+      for (const { s: said, over } of answers(e)) if (over) for (const k of keys(by)) by[k] = said[k] || by[k];
+      return by;
+    };
+    // untold is for a way to change that is written elsewhere, or is only that
+    // of when one leaves
+    const untold = (e) => answers(e).some(({ s, off }) => (off ? /transition/ : /transition[\w-]*:[^;]*var\(/).test(s.cssText));
+    const eases = (e, s, used) => {
+      if (s.transitionProperty === "all" && !/[1-9]/.test(s.transitionDuration) && !answers(e).length) return;
+      const by = used ? eased(e, s) : s, curved = listed(by.transitionTimingFunction);
+      const all = listed(by.transitionProperty).slice(0, 8).map((p, i) => ({ p: short(p, 40), d: round(lasts(nth(by.transitionDuration, i))), w: lasts(nth(by.transitionDelay, i)), e: curve(curved[i % curved.length]) })).filter((x) => x.p !== "none" && x.d > 0);
+      if (!all.length) return;
+      const names = !used || untold(e) ? [] : [...new Set(answers(e).flatMap((x) => [...x.names]))].filter((n) => !/^(transition|animation|--)/.test(n));
+      return all.map(({ w, ...x }) => ({ ...x, d: round(Math.max(0, x.d + w)), a: names.filter((n) => changes(x.p, n)).slice(0, 12) }));
+    };
+    // far is how far some frames go, in a box so large
+    const far = (at, { width, height }) => {
+      const units = { px: 1, rem: 16, em: 16, vw: innerWidth / 100, vh: innerHeight / 100 };
+      const px = (v, long) => [...v.matchAll(/([+-]?)\s*([\d.]+)(px|rem|em|vw|vh|%)/g)].reduce((all, [, sign, n, unit]) => all + (sign === "-" ? -1 : 1) * n * (units[unit] ?? long / 100), 0);
+      const all = at.map((frame) => frame.reduce(([x, y], [a, b = "0"]) => [x + px(a, width), y + px(b, height)], [0, 0]));
+      if (all.length < 2) all.push([0, 0]); // it goes from, or to, where it is
+      return Math.max(...[0, 1].map((i) => Math.max(...all.map((x) => x[i])) - Math.min(...all.map((x) => x[i]))));
+    };
+    // waits says whether what e does stops when it is pointed at, or what it is in
+    const waits = (e) => turned(e, ({ s, names }) => /paused|var\(/.test(s.animationPlayState) || s.animationName === "none" || (names.has("animation-play-state") && !s.animationPlayState)) || !!closest(e, "[onmouseenter],[onmouseover],[onpointerenter]");
+    const plays = (e, s) => {
+      if (tagOf(e) === "MARQUEE") return [{ p: [], d: 1000, n: 0, g: round(wideOf(e)), z: waits(e) || undefined }]; // the old tag of what goes by
+      if (none(s.animationName)) return;
+      const curved = listed(s.animationTimingFunction), all = listed(s.animationName).slice(0, 8).flatMap((name, i) => {
+        const of = book.frames.get(name.replace(/^"|"$/g, "")), long = nth(s.animationDuration, i), times = nth(s.animationIterationCount, i);
+        const by = s.animationTimeline && !/^(auto|none)$/.test(nth(s.animationTimeline, i)), d = by ? 0 : round(lasts(long));
+        if (!of || !(by || d > 0) || times === "0" || nth(s.animationPlayState, i) === "paused") return [];
+        return [{ p: of.names.slice(0, 12), d, n: times === "infinite" ? 0 : round(parseFloat(times)), e: curve(curved[i % curved.length]), g: round(far(of.at, boxOf(e))), c: of.comes, z: (times === "infinite" && waits(e)) || undefined }];
+      });
+      return all.length ? all : undefined;
+    };
+    // motion is the place of how e moves in the list of such ways, from 1
+    const motion = (e, s, used) => {
+      const row = { t: eases(e, s, used), a: plays(e, s) }, key = stringify(row);
+      if (!row.t && !row.a) return;
+      if (!motions.has(key)) motions.set(key, [motions.size + 1, row]);
+      return motions.get(key)[0];
+    };
+    // reached says whether a key and a finger find a control that is not seen;
+    // one seen as the page was scrolled was only waiting
+    const reached = (e, s) => !shows(e) && s.visibility === "visible" && s.pointerEvents !== "none" && e.tabIndex >= 0 && !closest(e, "[inert]") && !seen.has(e);
+    // square says whether a box was to be as wide as it is tall
+    const square = (e, s) => {
+      if (/^(auto )?1( \/ 1)?$/.test(s.aspectRatio)) return true;
+      const [w, h] = typed ? ["width", "height"].map((n) => typed(e).get(n)?.toString()) : [];
+      return /px$/.test(w) && w === h;
+    };
     const spoken = new WeakMap(); // asked once: a parent may have thousands
     const speaks = (e) => { if (!spoken.has(e)) spoken.set(e, own(e).length > 0); return spoken.get(e); };
     const look = (e, s) => {
@@ -374,8 +553,12 @@
         i: (used && s.display === "inline" && !!parent && speaks(parent)) || undefined, // in a sentence
         f: (matches(e, field) && attribute(e, "tabindex") !== "-1" && shows(e) && !quiet(e)) || undefined, // written in
         n: (used && matches(e, ":has(br)")) || undefined, // on more lines as written
+        m: motion(e, s, used),
+        h: (used && reached(e, s)) || undefined,
+        v: (s.opacity < 0.05 && turned(e, ({ names }) => names.has("opacity") || names.has("animation-name"))) || undefined,
+        c: (row.ov && square(e, s)) || undefined,
         x: matches(e, ":disabled,:disabled *,[aria-disabled=true]") || undefined,
-        a: moves(e).length > 0 || undefined,
+        a: moves(e).length > 0 || tagOf(e) === "MARQUEE" || undefined,
         w: used || tagOf(e) === "IMG" ? short(attribute(e, "aria-label") || e.alt || (matches(e, "input[type=submit],input[type=button],input[type=reset]") && e.value) || (e instanceof HTMLElement ? says(e) : e.textContent) || attribute(e, "title") || nameOf(attribute(e, "src") ?? ""), 40) : undefined,
       });
     };
@@ -665,11 +848,32 @@
       for (const [holds, words] of places) read(holds, style(holds), words);
     };
     const components = [];
+    // free says whether e is as tall as what is in it, as far as its styles
+    // tell; when it is held taller, that is as good as a height
+    const given = (e, name) => typed(e).get(name)?.toString();
+    const free = (e) => given(e, "height") === "auto" && !/\d/.test(style(e).aspectRatio) && !/absolute|fixed/.test(style(e).position) && !(parseFloat(style(e).minHeight) >= boxOf(e).height - 1);
+    // ruled is for a grid whose rows are as tall as they are written
+    const ruled = (e) => {
+      if (!/grid/.test(style(e).display)) return false;
+      const rows = given(e, "grid-template-rows"), all = rows === "none" ? given(e, "grid-auto-rows") : rows;
+      return /\dpx/.test(all) && !/auto|fr|content|%/.test(all);
+    };
+    // unsized is for a picture that takes no room until it is there: the place
+    // of what holds its height, from 1, where what is under it is moved
+    const unsized = (e, src) => {
+      if (!typed || /^data:/.test(src) || (attribute(e, "width") > 0 && attribute(e, "height") > 0) || !free(e) || given(e, "max-height") !== "none") return;
+      let last = e;
+      for (let x = up(e); x; last = x, x = up(x)) {
+        if (ruled(x)) return id(last) + 1;
+        if (!free(x)) return id(x) + 1;
+      }
+      return id(last) + 1;
+    };
     const picture = (e, s) => {
       if (!shows(e)) return;
       const inside = (a, b) => parseFloat(s["padding" + a]) + parseFloat(s["padding" + b]), src = e.currentSrc || e.src;
       const state = e.naturalWidth ? 0 : e.complete ? 1 : 2; // there, missing, on its way
-      pictures.push({ e: ids.get(e), w: e.naturalWidth, h: e.naturalHeight, bw: round(wideOf(e) - inside("Left", "Right")), bh: round(tallOf(e) - inside("Top", "Bottom")), q: state, v: vector(src) || undefined });
+      pictures.push({ e: ids.get(e), w: e.naturalWidth, h: e.naturalHeight, bw: round(wideOf(e) - inside("Left", "Right")), bh: round(tallOf(e) - inside("Top", "Bottom")), q: state, v: vector(src) || undefined, r: unsized(e, src) });
     };
     // one put behind by a style, when ready has met it
     // or of its ::before or ::after, whose room is known by its size
@@ -803,13 +1007,16 @@
       for (const root of roots) dress(root, [...sheets(root)].filter((x) => x !== reach));
       scroll({ left: was[0], top: was[1], behavior: "instant" });
     }
-    return stringify({ ...said, styles: list, tints: [...tints.values()].map((x) => x[1]), els, texts, pictures, icons, errors: errors.slice(0, 20).map((x) => short(x, 300)) });
+    const [port] = [...inDocument(document, "meta[name=viewport i]")].slice(-1), where = port && attribute(port, "data-wd-at");
+    said.port = port && { r: /^\d{1,9}$/.test(where) ? +where : -1, c: short(attribute(port, "content"), 200) };
+    return stringify({ ...said, calm: book.calm, sealed: book.sealed, vague: book.vague, motions: [...motions.values()].map((x) => x[1]), styles: list, tints: [...tints.values()].map((x) => x[1]), els, texts, pictures, icons, errors: errors.slice(0, 20).map((x) => short(x, 300)) });
   };
   // what shows only while it is passed by is not hidden
   measure.passing = (roots = [document]) => {
     const until = now() + most.ms;
     for (const root of roots) for (const e of every(root)) {
       if (now() > until) return;
+      if (!seen.has(e) && matches(e, control) && shows(e)) seen.add(e);
       if (seen.has(e) || !own(e).length) continue;
       let at = shadowOf(e) ? placeOf(own(e)[0]) ?? e : e;
       while (at !== e && at && !visible(at)) at = up(at); // a slot has no box

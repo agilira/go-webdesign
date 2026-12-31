@@ -62,6 +62,16 @@ var rules = []rule{
 	{"sizes-flat", Flaw, "make each title at least 1.25 times as large as what is under it, or bolder.", (*judge).sizesFlat},
 	{"off-system", Flaw, "use a value of the design system.", (*judge).offSystem},
 	{"field-small", Flaw, "font-size: 16px on the field, or more.", (*judge).fieldSmall},
+	{"zoom-barred", Flaw, `content="width=device-width, initial-scale=1", with no user-scalable and no maximum-scale.`, (*judge).zoomBarred},
+	{"control-unseen", Flaw, "visibility: hidden beside opacity: 0 while it is not to be used, and visible when it is.", (*judge).controlUnseen},
+	{"round-squashed", Flaw, "aspect-ratio: 1 and flex-shrink: 0 on it, with one of width and height; object-fit: cover on a picture.", (*judge).roundSquashed},
+	{"image-unsized", Flaw, "", (*judge).imageUnsized},
+	{"moves-endless", Flaw, "a button that stops it, and animation-play-state: paused when it is pointed at or holds the focus; or let it be still.", (*judge).movesEndless},
+	{"moves-always", Flaw, "@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important } }", (*judge).movesAlways},
+	{"moves-layout", Advice, "move it by transform, or change its colour, its shadow or its opacity: what is around it stays still.", (*judge).movesLayout},
+	{"moves-slow", Advice, "150 to 200 ms, with no delay.", (*judge).movesSlow},
+	{"moves-late", Advice, "ease-out: what answers begins at once.", (*judge).movesLate},
+	{"moves-all", Advice, "name what changes, as in transition-property: color, background-color, transform.", (*judge).movesAll},
 	{"target-small", Flaw, "display: inline-block; min-width: 24px; min-height: 24px, or set it further from the next.", (*judge).targetSmall},
 }
 
