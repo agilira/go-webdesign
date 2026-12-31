@@ -115,12 +115,19 @@ func (p *page) inside(el int, tag string) int {
 // isPanel says whether an element is a card: a box one sees, with a line all
 // around or a ground, not as wide as the page and not a control.
 func (j *judge) isPanel(i int) bool {
+	e := j.Els[i]
+	return j.boxes(i) && !j.spans(e.box) && !e.Control && e.box[3] > tallButton && e.stands()
+}
+
+// boxes says whether an element is of those that may be a card: in its place,
+// and no part of a table, of a form or of a text.
+func (j *judge) boxes(i int) bool {
 	e := &j.Els[i]
 	switch e.Tag {
 	case "table", "tbody", "thead", "tr", "td", "th", "pre", "code", "figure", "img", "svg", "input", "select", "textarea", "button", "dialog", "fieldset", "label", "ul", "ol", "blockquote":
 		return false
 	}
-	return !j.root(i) && !e.Control && !e.over() && !inline(e.look.Display) && !j.spans(e.box) && e.box[3] > tallButton && e.stands()
+	return !j.root(i) && !e.over() && !inline(e.look.Display)
 }
 
 // spans says whether a box is as wide as the page, or nearly: on a phone all

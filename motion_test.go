@@ -255,6 +255,23 @@ func TestAdviceGoesLast(t *testing.T) {
 	}
 }
 
+// Advice is a rule until the user asks for something else: it is said once,
+// before the first of it, and only when there is some.
+func TestAdviceYieldsToTheUser(t *testing.T) {
+	p := newPage()
+	b := at{0, 300, 300, 20}
+	p.text(p.el(0, "p", b, styled{"f": 9}), "Bread and salt", b)
+	if r := p.check(t); strings.Contains(r.String(), yields) {
+		t.Errorf("with no advice:\n%s", r)
+	}
+	eased(p, is{"p": "all", "d": 600})
+	r := p.check(t).String()
+	flaw, line, advice := strings.Index(r, "is written at"), strings.Index(r, yields), strings.Index(r, "takes 600 ms")
+	if strings.Count(r, yields) != 1 || flaw < 0 || line < flaw || advice < line {
+		t.Error(r)
+	}
+}
+
 // A page that moves everywhere is told of once.
 func TestMotionToldOnce(t *testing.T) {
 	p := newPage()
@@ -276,6 +293,16 @@ func TestSealedIsTold(t *testing.T) {
 		if r := p.check(t); !r.Sealed || !strings.Contains(r.String(), "cannot be read") {
 			t.Errorf("%s: %s", why, r)
 		}
+	}
+}
+
+// So are the shades left out, and what else there is to say is said.
+func TestUntoldIsTold(t *testing.T) {
+	p := newPage()
+	p.more["untold"] = 3
+	shaded(p, shadow(4, 4, 0, 0, black))
+	if r := p.check(t); r.Untold != 3 || r.Left != 0 || !strings.Contains(r.String(), "3 shades and shadows were not looked at") || said(r, "shadow-hard") == nil {
+		t.Error(r)
 	}
 }
 

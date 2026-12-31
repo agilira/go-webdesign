@@ -73,6 +73,32 @@ var measuredPages = []facts{
 	{"a text far down", placed("top:3000px", "hello"), map[string]string{"texts.0.u.0": `[2,0]`, "unseen": `0`}},
 	{"lines", placed("border:3px solid #000;border-right-style:none;border-bottom:5px solid transparent;border-left:7px dashed red", ""), map[string]string{"look.2.n": `[3,0,0,7]`}},
 	{"colours", placed("color:rgba(255,0,0,.5);background:color(srgb 0 1 0)", ""), map[string]string{"look.2.c": `[255,0,0,0.5]`, "look.2.b": `[0,255,0,1]`, "look.2.i": `false`, "look.2.q": `null`}},
+	{"shadows", placed("box-shadow:0 0 0 0 transparent,inset 4px 0 0 red,-6px 6px 8px -2px rgba(0,0,0,.5);text-shadow:0 0 9px blue", ""), map[string]string{"look.2.sh": `1`, "look.2.ts": `2`, "casts": `[[{"d":[4,0,0,0],"i":true,"c":[255,0,0,1]},{"d":[-6,6,8,-2],"c":[0,0,0,0.5]}],[{"d":[0,0,9,0],"c":[0,0,255,1]}]]`}},
+	{"no shadow", placed("", ""), map[string]string{"look.2.sh": `null`, "look.2.ts": `null`, "look.2.bl": `null`, "look.2.gr": `null`, "look.2.es": `null`, "els.2.u": `null`, "els.2.l": `null`}},
+	{"a thicker side", placed("border:1px solid #000;border-left:4px solid red", ""), map[string]string{"look.2.es": `[255,0,0,1]`, "look.2.bc": `[0,0,0,1]`}},
+	{"one side alone", placed("border-left:4px solid red", ""), map[string]string{"look.2.es": `null`, "look.2.bc": `[255,0,0,1]`}},
+	{"sides all as thick", placed("border:1px solid red", ""), map[string]string{"look.2.es": `null`}},
+	{"squares", placed("background-image:linear-gradient(red 1px,transparent 1px),linear-gradient(90deg,transparent calc(100% - 2px),blue 0);background-size:40px 30px", ""), map[string]string{"look.2.gr": `1`, "laid.0.0": `{"k":1,"q":[[255,0,0,1],[0,0,0,0]],"e":1,"h":1,"t":[40,30]}`, "laid.0.1.h": `2`}},
+	{"stripes", placed("background:repeating-linear-gradient(45deg,red 0 8px,blue 8px 16px)", ""), map[string]string{"laid.0.0.a": `true`, "laid.0.0.e": `16`, "laid.0.0.t": `null`}},
+	{"a halo of a size", placed("background:radial-gradient(circle 300px at 50px 60px,red,transparent 70%) no-repeat", ""), map[string]string{"laid.0.0.k": `2`, "laid.0.0.e": `null`, "laid.0.0.t": `null`}},
+	{"tiles one way", placed("background:linear-gradient(red 1px,transparent 1px) 0 0/8px 8px repeat-x", ""), map[string]string{"laid.0.0.t": `null`}},
+	{"a shade in letters", placed("background:linear-gradient(red,blue);-webkit-background-clip:text;background-clip:text", "a"), map[string]string{"look.2.gr": `null`}},
+	{"a blur", placed("filter:brightness(2) blur(40px)", ""), map[string]string{"look.2.bl": `40`}},
+	{"a blurred ::before", before("position:absolute", "position:absolute;inset:0;background:red;opacity:.4;filter:blur(30px)"), map[string]string{"els.2.g.0.f": `30`, "els.2.g.0.o": `0.4`, "els.2.g.0.c": `[255,0,0,1]`}},
+	{"a ::before with squares", before("position:absolute", "position:absolute;inset:0;background:linear-gradient(red 1px,blue 1px) 0 0/9px 9px"), map[string]string{"els.2.g.0.l": `1`, "laid.0.0.t": `[9,9]`}},
+	{"a ::before drawn to nothing", before("position:absolute", "position:absolute;inset:0;transform:scaleX(0)"), map[string]string{"els.2.g": `null`}},
+	{"cut along many points", placed("clip-path:polygon(0 0,50% 0,100% 0,100% 50%,calc(100% - 20px) 100%,50px 100%,0 100%,0 10px)", ""), map[string]string{"els.2.u": `[[0,0],[50,0],[100,0],[100,50],[90,100],[25,100],[0,100],[0,10]]`}},
+	{"cut along a few", placed("clip-path:polygon(0 0,100% 0,100% 100%)", ""), map[string]string{"els.2.u": `null`}},
+	{"letters with serifs", placed("font:italic 20px Lora,serif", ""), map[string]string{"look.2.rf": `true`, "look.2.it": `true`}},
+	{"letters with none", placed("font:20px Lora,sans-serif", ""), map[string]string{"look.2.rf": `null`, "look.2.it": `null`}},
+	{"letters filled with a shade", placed("background:linear-gradient(red,blue);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent", "a"), map[string]string{"look.2.gt": `1`, "look.2.gr": `null`}},
+	{"a shade behind its letters alone", placed("background:linear-gradient(red,blue);-webkit-background-clip:text;background-clip:text;color:#000", "a"), map[string]string{"look.2.gt": `null`}},
+	{"what a large drawing is made of", `<svg width=300 height=200><defs><rect fill=lime /></defs><rect fill=red /><circle fill=blue stroke=red /><path fill=none /><text>a</text></svg>`, map[string]string{"els.2.d": `[2,3,2,1,1]`}},
+	{"more shades than are told", manyShades, map[string]string{"untold": `1`, "left": `0`}},
+	{"a small drawing", `<svg width=300 height=199><rect fill=red /></svg>`, map[string]string{"els.2.d": `null`}},
+	{"how large what moves is laid", `<style>@keyframes g{from,to{transform:scale(3)}}</style>` + placed("width:8px;height:9px;animation:g 1s infinite", ""), map[string]string{"els.2.z": `[8,9]`}},
+	{"what a chart is made of", `<svg width=300 height=200><line x2=9 stroke=red /><rect><title>a</title></rect><rect tabindex=0 /></svg>`, map[string]string{"els.2.d": `[2,3,2,2,2]`}},
+	{"a warning", `<div role=alert>Bread</div>`, map[string]string{"els.2.l": `true`}},
 	{"a font", placed("font:700 20.5px serif;opacity:.4", ""), map[string]string{"look.2.f": `20.5`, "look.2.w": `700`, "look.2.o": `0.4`}},
 
 	{"a shade", placed("background:linear-gradient(red,blue)", ""), map[string]string{"look.2.q": `[[[255,0,0,1],[0,0,255,1]]]`, "look.2.i": `true`, "look.2.z": `false`, "look.2.u": `null`}},
@@ -330,6 +356,15 @@ c</p>`, map[string]string{"texts.0.j": `null`, "texts.1.j": `1`, "texts.2.j": `n
 	{"what is put behind the page", `<style>html{background:#fff}</style><div style="position:fixed;inset:0;z-index:-1"></div><p>one</p>`, map[string]string{"texts.0.u.0": `[3,1,2,0]`}},
 	{"a short text has no ends", placed("", "a"), map[string]string{"texts.0.u.0.0": `2`, "texts.0.u.1": `null`}},
 }
+
+// manyShades has 501 of them, no two the same.
+var manyShades = func() string {
+	var b strings.Builder
+	for i := range 501 {
+		fmt.Fprintf(&b, `<i style="background:linear-gradient(rgb(%d,%d,0),blue)"></i>`, i%250, i/250)
+	}
+	return b.String()
+}()
 
 func TestMeasured(t *testing.T) {
 	if testing.Short() {

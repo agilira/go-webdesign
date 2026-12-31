@@ -26,7 +26,8 @@ var measureJS string
 func Script() string { return measureJS }
 
 // MaxMeasures bounds the bytes of measures read. A page of 5000 elements,
-// as many as are looked at, takes from a quarter of it to nearly all.
+// as many as are looked at, takes from a quarter of it to nearly all: what
+// thousands have in common, as a shadow, is listed once.
 const MaxMeasures = 2 << 20
 
 const (
@@ -80,6 +81,42 @@ type look struct {
 	Corner     float64   `json:"rad"` // px, of the roundest
 	Edge       []float64 `json:"bc"`  // the colour of its border
 	Oval       bool      `json:"ov"`  // round by half of its size, whatever that is
+	Strong     []float64 `json:"es"`  // the colour of its thickest border
+	Cast       int       `json:"sh"`  // the place in Casts of its shadows, as Laid
+	LetterCast int       `json:"ts"`  // of those of its letters
+	Serif      bool      `json:"rf"`  // it says its font has serifs
+	Italic     bool      `json:"it"`
+	Shaded     int       `json:"gt"` // as Laid, of the gradients its letters are filled with
+	Blur       float64   `json:"bl"` // px
+	Laid       int       `json:"gr"` // the place in Laid of the gradients behind it, from 1, 0 for none
+
+	casts, letters []cast
+}
+
+// cast is a shadow.
+type cast struct {
+	At     []float64 `json:"d"` // px: to the right, down, how soft, how much larger
+	Inside bool      `json:"i"`
+	Colour []float64 `json:"c"`
+}
+
+func (c cast) valid() bool {
+	return len(c.At) == 4 && fits(-maxNumber, maxNumber, c.At...) && c.At[2] >= 0 && isColour(c.Colour)
+}
+
+// gradient is one as it is written, and laid.
+type gradient struct {
+	Kind    int         `json:"k"` // 1 along a line, 2 from a point, 3 around it
+	Again   bool        `json:"a"` // it goes on by itself
+	Colours [][]float64 `json:"q"`
+	End     float64     `json:"e"` // px of its farthest colour, 0 when not in px
+	Hair    float64     `json:"h"` // px of its nearest
+	Tile    []float64   `json:"t"` // px, when it is laid again both ways
+}
+
+func (g gradient) valid() bool {
+	return len(g.Colours) > 0 && len(g.Colours) <= 10 && !slices.ContainsFunc(g.Colours, func(c []float64) bool { return !isColour(c) }) &&
+		fits(0, maxNumber, g.End, g.Hair) && (g.Tile == nil || len(g.Tile) == 2 && fits(0, maxNumber, g.Tile...))
 }
 
 type element struct {
@@ -102,6 +139,10 @@ type element struct {
 	Reached  bool        `json:"h"` // a control not seen that a key and a finger find
 	Answers  bool        `json:"v"` // not seen until it is pointed at, or holds the focus
 	Square   bool        `json:"c"` // as wide as tall by its style
+	State    bool        `json:"l"` // its colour says how things are: a warning, the page one is on
+	Drawing  []float64   `json:"d"` // of a large drawing: its simple shapes, all of them, their colours, its words, those of the kind there is most of
+	Size     []float64   `json:"z"` // px, as it is laid, of what moves
+	Outline  [][]float64 `json:"u"` // the points it is cut along, when many, in hundredths of its box
 
 	box    box
 	look   *look
@@ -118,9 +159,13 @@ type element struct {
 
 // extra is a ::before or an ::after laid out by itself.
 type extra struct {
-	RawBox []float64 `json:"b"`
-	Paints int       `json:"p"` // 1 when it hides what is under it
-	Tint   int       `json:"q"` // its colours, in Tints, -1 when not told
+	RawBox  []float64 `json:"b"`
+	Paints  int       `json:"p"` // 1 when it hides what is under it
+	Tint    int       `json:"q"` // its colours, in Tints, -1 when not told
+	Laid    int       `json:"l"` // the place of its gradients, as that of a look
+	Blur    float64   `json:"f"` // px
+	Opacity float64   `json:"o"`
+	Ground  []float64 `json:"c"` // when it is blurred
 
 	box    box
 	shades shades
@@ -230,30 +275,33 @@ type port struct {
 }
 
 type page struct {
-	Width    float64       `json:"w"`
-	Height   float64       `json:"h"`
-	Wide     float64       `json:"wide"`
-	Side     bool          `json:"side"`
-	Tints    []shades      `json:"tints"` // of the ::before and ::after
-	Leftward bool          `json:"rtl"`   // read from the right, it widens to the left
-	Dark     bool          `json:"dark"`  // what is under all of it is not white
-	Left     int           `json:"left"`
-	Unseen   int           `json:"unseen"`
-	All      int           `json:"all"`
-	Hidden   int           `json:"hidden"`
-	Veil     int           `json:"veil"`
-	Styles   list[look]    `json:"styles"`
-	Els      list[element] `json:"els"`
-	Texts    list[text]    `json:"texts"`
-	Pairs    list[pair]    `json:"pairs"`
-	Pictures list[picture] `json:"pictures"`
-	Icons    list[icon]    `json:"icons"`
-	Errors   []string      `json:"errors"`
-	Motions  list[motion]  `json:"motions"`
-	Port     port          `json:"port"`
-	Calm     bool          `json:"calm"`   // it moves less for who asked for it
-	Sealed   bool          `json:"sealed"` // a style of it could not be read
-	Vague    bool          `json:"vague"`  // what one of them is for could not be told
+	Width    float64              `json:"w"`
+	Height   float64              `json:"h"`
+	Wide     float64              `json:"wide"`
+	Side     bool                 `json:"side"`
+	Tints    []shades             `json:"tints"` // of the ::before and ::after
+	Laid     list[list[gradient]] `json:"laid"`
+	Casts    list[list[cast]]     `json:"casts"` // the shadows of boxes, and of letters
+	Leftward bool                 `json:"rtl"`   // read from the right, it widens to the left
+	Dark     bool                 `json:"dark"`  // what is under all of it is not white
+	Left     int                  `json:"left"`
+	Unseen   int                  `json:"unseen"`
+	Untold   int                  `json:"untold"` // shades and shadows left out, past as many as are listed
+	All      int                  `json:"all"`
+	Hidden   int                  `json:"hidden"`
+	Veil     int                  `json:"veil"`
+	Styles   list[look]           `json:"styles"`
+	Els      list[element]        `json:"els"`
+	Texts    list[text]           `json:"texts"`
+	Pairs    list[pair]           `json:"pairs"`
+	Pictures list[picture]        `json:"pictures"`
+	Icons    list[icon]           `json:"icons"`
+	Errors   []string             `json:"errors"`
+	Motions  list[motion]         `json:"motions"`
+	Port     port                 `json:"port"`
+	Calm     bool                 `json:"calm"`   // it moves less for who asked for it
+	Sealed   bool                 `json:"sealed"` // a style of it could not be read
+	Vague    bool                 `json:"vague"`  // what one of them is for could not be told
 }
 
 // list is read one by one, and left at the first past what is looked at of
@@ -345,7 +393,7 @@ func toBoxes(raw [][]float64) (all []box, ok bool) {
 }
 
 func (p *page) checkWindow() error {
-	if !fits(1, maxNumber, p.Width, p.Height) || !fits(0, maxNumber, p.Wide, float64(p.Left), float64(p.Unseen), float64(p.All), float64(p.Hidden)) || p.Veil < -1 || p.Veil >= len(p.Els) {
+	if !fits(1, maxNumber, p.Width, p.Height) || !fits(0, maxNumber, p.Wide, float64(p.Left), float64(p.Unseen), float64(p.Untold), float64(p.All), float64(p.Hidden)) || p.Veil < -1 || p.Veil >= len(p.Els) {
 		return invalid("window", 0)
 	}
 	return nil
@@ -363,6 +411,9 @@ func (s *look) bare() {
 	if s.Edge == nil {
 		s.Edge = make([]float64, 4)
 	}
+	if s.Strong == nil {
+		s.Strong = s.Edge
+	}
 }
 
 func (p *page) checkStyles() error {
@@ -374,7 +425,44 @@ func (p *page) checkStyles() error {
 			return invalid("style", i)
 		}
 	}
+	return p.checkDress()
+}
+
+const maxCasts = 6 // of an element, and gradients
+
+// dressed is false for a style whose decorations cannot be.
+func (s *look) dressed(laid, casts int) bool {
+	return isColour(s.Strong) && fits(0, maxNumber, s.Blur) && fits(0, float64(laid), float64(s.Laid), float64(s.Shaded)) &&
+		fits(0, float64(casts), float64(s.Cast), float64(s.LetterCast))
+}
+
+func (p *page) checkDress() error {
+	if i := slices.IndexFunc(p.Casts, func(all list[cast]) bool {
+		return len(all) > maxCasts || slices.ContainsFunc(all, func(c cast) bool { return !c.valid() })
+	}); i >= 0 {
+		return invalid("shadow", i)
+	}
+	for i := range p.Styles {
+		s := &p.Styles[i]
+		if !s.dressed(len(p.Laid), len(p.Casts)) {
+			return invalid("style", i)
+		}
+		s.casts, s.letters = p.cast(s.Cast), p.cast(s.LetterCast)
+	}
+	if i := slices.IndexFunc(p.Laid, func(all list[gradient]) bool {
+		return len(all) > maxCasts || slices.ContainsFunc(all, func(g gradient) bool { return !g.valid() })
+	}); i >= 0 {
+		return invalid("gradient", i)
+	}
 	return p.checkTints()
+}
+
+// cast are the shadows at a place of those of the page, from 1.
+func (p *page) cast(at int) []cast {
+	if at == 0 {
+		return nil
+	}
+	return p.Casts[at-1]
 }
 
 func (p *page) checkTints() error {
@@ -426,7 +514,7 @@ func (p *page) checkEls() error {
 // place is false for an element that cannot be.
 func (e *element) place(p *page) (ok bool) {
 	e.box, ok = toBox(e.RawBox)
-	return ok && e.Motion >= 0 && e.Motion <= len(p.Motions) && e.Tag != "" && e.Layer >= 0 && e.Layer <= aDialog && e.checkExtras(p.Tints)
+	return ok && e.Motion >= 0 && e.Motion <= len(p.Motions) && e.Tag != "" && e.Layer >= 0 && e.Layer <= aDialog && e.shaped() && e.checkExtras(p)
 }
 
 // inherit is what comes to an element from what it is in, there already.
@@ -472,17 +560,29 @@ func (p *page) number() {
 	}
 }
 
-func (e *element) checkExtras(tints []shades) bool {
+const maxPoints = 60
+
+func (e *element) shaped() bool {
+	return (e.Drawing == nil || len(e.Drawing) == 5 && fits(0, maxNumber, e.Drawing...)) &&
+		(e.Size == nil || len(e.Size) == 2 && fits(0, maxNumber, e.Size...)) && len(e.Outline) <= maxPoints && !slices.ContainsFunc(e.Outline, func(at []float64) bool { return len(at) != 2 || !fits(-maxNumber, maxNumber, at...) })
+}
+
+// valid is false for an extra that cannot be, but for its box.
+func (x *extra) valid(p *page) bool {
+	return x.Tint >= -1 && x.Tint < len(p.Tints) && x.Laid >= 0 && x.Laid <= len(p.Laid) && fits(0, maxNumber, x.Blur) && fits(0, 1, x.Opacity) && (x.Ground == nil || isColour(x.Ground))
+}
+
+func (e *element) checkExtras(p *page) bool {
 	if len(e.Extras) > 2 {
 		return false
 	}
 	for i := range e.Extras {
 		x, ok := &e.Extras[i], false
-		if x.box, ok = toBox(x.RawBox); !ok || x.Tint < -1 || x.Tint >= len(tints) {
+		if x.box, ok = toBox(x.RawBox); !ok || !x.valid(p) {
 			return false
 		}
 		if x.Tint >= 0 {
-			x.shades = tints[x.Tint]
+			x.shades = p.Tints[x.Tint]
 		}
 	}
 	return true

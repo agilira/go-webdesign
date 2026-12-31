@@ -83,11 +83,31 @@ func (p *made) data(t *testing.T) []byte {
 		}
 	}
 	maps.Copy(all, p.more)
+	styles, casts := listed(p.styles)
+	all["styles"] = styles
+	if casts != nil {
+		all["casts"] = casts
+	}
 	data, err := json.Marshal(all)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return data
+}
+
+// listed gives styles whose shadows are places in a list, and the list.
+func listed(styles []any) (all, casts []any) {
+	for _, s := range styles {
+		s := maps.Clone(s.(styled))
+		for _, k := range []string{"sh", "ts"} {
+			if some, ok := s[k].([]any); ok {
+				casts = append(casts, some)
+				s[k] = len(casts)
+			}
+		}
+		all = append(all, s)
+	}
+	return all, casts
 }
 
 func (p *made) check(t *testing.T) Report {
@@ -383,7 +403,7 @@ var edges = []edge{
 }
 
 func TestEdges(t *testing.T) {
-	for _, x := range slices.Concat(edges, spaces, shapes, types, parts, motionEdges) {
+	for _, x := range slices.Concat(edges, spaces, shapes, types, parts, motionEdges, decorEdges, wornEdges, habitEdges) {
 		for _, v := range append(slices.Clone(x.wrong), x.right...) {
 			t.Run(fmt.Sprintf("%s: %s %v", x.rule, x.name, v), func(t *testing.T) {
 				p := newPage()
@@ -868,7 +888,7 @@ func covered(p *made, tag string, how styled, more is) {
 }
 
 func TestCases(t *testing.T) {
-	for _, x := range slices.Concat(cases, spaceCases, shapeCases, typeCases, partCases, motionCases) {
+	for _, x := range slices.Concat(cases, spaceCases, shapeCases, typeCases, partCases, motionCases, decorCases, wornCases, habitCases) {
 		t.Run(x.rule+": "+x.name, func(t *testing.T) {
 			p := newPage()
 			x.draw(p)

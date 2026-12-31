@@ -35,7 +35,8 @@ const (
 	Broken Level = iota
 	// Flaw is what makes a page harder to read or to use.
 	Flaw
-	// Advice is what would be better otherwise, and is no mistake.
+	// Advice is a rule until the user asks for something else: what one asked
+	// for is no mistake.
 	Advice
 )
 
@@ -82,6 +83,7 @@ type Report struct {
 	Findings []Finding // what matters most first
 	Left     int       // elements not looked at: the page is too large
 	Unseen   int       // places not looked at in time
+	Untold   int       // shades and shadows not looked at: there are too many, no two the same
 	Unread   int       // texts on a picture or a shade: their contrast is not known
 	Look     []Place   // where the first of them are, to be looked at
 	Awaited  int       // pictures that had not come yet
@@ -106,7 +108,7 @@ func Check(measures []byte, o Options) (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
-	r := Report{Left: p.Left, Unseen: p.Unseen, Sealed: p.Sealed || p.Vague}
+	r := Report{Left: p.Left, Unseen: p.Unseen, Untold: p.Untold, Sealed: p.Sealed || p.Vague}
 	for _, x := range p.Pictures {
 		if x.State == 2 {
 			r.Awaited++
@@ -259,10 +261,18 @@ func (f Finding) String() string {
 	return b.String() + ". Fix: " + f.Fix
 }
 
+// yields is said before what is Advice.
+const yields = "Follow these too, unless the user asked for it to be so: then leave it as it is."
+
 // String is the report for a model, "" when there is nothing to say.
 func (r Report) String() string {
 	var lines []string
+	advice := false
 	for _, f := range r.Findings {
+		if f.Level == Advice && !advice {
+			advice = true
+			lines = append(lines, yields)
+		}
 		lines = append(lines, "- "+f.String())
 	}
 	if len(lines)+len(r.Look) > 0 {
@@ -275,6 +285,7 @@ func (r Report) String() string {
 		{r.More, "more findings: correct these first"},
 		{r.Left, "elements were not looked at: they are too many, or cannot be measured"},
 		{r.Unseen, "places were not looked at: there was no time"},
+		{r.Untold, "shades and shadows were not looked at: they are too many, and all different"},
 		{r.Awaited, "pictures had not come yet: they were not measured"},
 		{r.Unread, "texts are on a picture or a shade: look at them to know if they can be read"},
 	} {

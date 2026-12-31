@@ -23,6 +23,9 @@ const (
 	lateStart = 0.4 // of the way, at half of the time
 	travels   = 48  // px: what goes less far floats in its place
 	aSpinner  = 136 // px, of one of 96 half turned
+	pastEnd   = 0.1 // of the way
+	aDot      = 14  // px
+	aCursor   = 80  // px tall
 )
 
 // moved is what an element does, none when it is not there to be seen.
@@ -49,20 +52,7 @@ func (j *judge) answers(e element) (all []ease) {
 // tellOnce tells of the first element that is so, for all: the same style is
 // on most of them.
 func (j *judge) tellOnce(r rule, says func(element) string) {
-	first, all := hit{el: -1}, 0
-	for i, e := range j.Els {
-		what := says(e)
-		if what == "" {
-			continue
-		}
-		if all++; all == 1 {
-			first = hit{el: i, words: e.Words, what: what}
-		}
-	}
-	if all > 0 {
-		first.many = all
-		j.found(r, first)
-	}
+	j.tellSame(r, 1, func(_ int, e element) string { return says(e) })
 }
 
 func (j *judge) movesSlow(r rule) {
@@ -253,3 +243,58 @@ func (j *judge) stopped(el int) bool {
 }
 
 func (e element) used() bool { return e.Control && !e.Sentence || e.Tag == "input" }
+
+// movesBouncing is for what goes past where it is to stop, or begins by going
+// back.
+func (j *judge) movesBouncing(r rule) {
+	j.tellOnce(r, func(e element) string {
+		m := j.moved(e)
+		if !slices.ContainsFunc(m.Eases, func(x ease) bool { return bounces(x.Curve) }) && !slices.ContainsFunc(m.Plays, func(x course) bool { return bounces(x.Curve) }) {
+			return ""
+		}
+		return "goes past where it is to stop, and comes back"
+	})
+}
+
+func bounces(curve []float64) bool {
+	return len(curve) == 4 && !fits(-pastEnd, 1+pastEnd, curve[1], curve[3])
+}
+
+// movesIdle is for a dot that pulses, or a cursor where nobody writes. Three
+// or more are what one looks at while waiting, and one in a control, or in what
+// says how things are, has its use.
+func (j *judge) movesIdle(r rule) {
+	by := map[int]int{}
+	for _, e := range j.Els {
+		if j.pulses(e) {
+			by[e.Parent]++
+		}
+	}
+	j.tellSame(r, 1, func(i int, e element) string {
+		if by[e.Parent] >= someAlike || !j.pulses(e) || j.pressed(i) >= 0 || j.telling(i) {
+			return ""
+		}
+		return "goes on moving, and says nothing"
+	})
+}
+
+// pulses says whether an element is a dot, or a thin line, that moves with no
+// end. As it moves it may be drawn at any size, and as opaque.
+func (j *judge) pulses(e element) bool {
+	drawn := e.look.Ground[3] > 0.1 || e.tinted()
+	if e.Motion == 0 || e.look.Unshown || !e.isDot() || !drawn {
+		return false
+	}
+	return slices.ContainsFunc(j.Motions[e.Motion-1].Plays, func(x course) bool {
+		return x.Times == 0 && x.Takes > 0 && (!e.hidden() || slices.Contains(x.Of, "opacity"))
+	})
+}
+
+// isDot says whether an element is laid as a dot, or as a cursor.
+func (e element) isDot() bool {
+	wide, tall := e.box[2], e.box[3]
+	if e.Size != nil {
+		wide, tall = e.Size[0], e.Size[1]
+	}
+	return fits(1, aDot, wide) && (fits(1, aDot, tall) || wide < tall/2 && tall <= aCursor)
+}

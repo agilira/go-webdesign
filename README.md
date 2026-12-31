@@ -31,6 +31,13 @@ go-webdesign looks at a page in the browser that shows it and says what anyone w
 | `round-squashed` `image-unsized` | a round photo that became an oval, a photo that moves the page when it comes |
 | `moves-endless` `moves-always` | words that go by with nothing to stop them, movement also for who asked for less |
 | `moves-layout` `moves-slow` `moves-late` `moves-all` | advice on what answers a finger: by moving the page around it, late, or slowly |
+| `side-line` `edge-twice` `shadow-hard` | advice on boxes: a coloured line down one side, a thin line and a wide shadow together, a shadow as of cut paper |
+| `colour-glow` `ground-pattern` `shape-torn` | advice on what means nothing: light of a colour, squares, dots and stripes behind the words, a box cut to look torn |
+| `colours-worn` `palette-cream` `font-worn` | advice on what most pages have: a shade from violet to blue or to pink, a cream ground with serifs and clay, the same few fonts |
+| `letters-shaded` `title-dressed` `label-over-title` `titles-numbered` | advice on titles: letters filled with a shade, some words of them in italics or in a colour, a small label over them, 01 and 02 |
+| `icon-tiles` `drawing-shapes` | advice on pictures: a row of icons each in its tile, a scene of circles and boxes that is no chart |
+| `moves-bouncing` `moves-idle` | advice on what bounces, and on a dot that pulses for nothing |
+| `emoji-icons` `words-dotted` `signs-in-row` | advice on signs: an emoji for an icon, words with dots between, stars with no number |
 | `button-padding` `icon-off-centre` `target-small` | buttons without room, icons off their centre, controls too small to hit |
 
 ## Quick start
@@ -63,6 +70,8 @@ webdesign.Options{Source: file, System: webdesign.System{
 }}
 ```
 
+Who chooses the font of a page may leave out those `WornFonts` gives, before there is a page to check.
+
 Pictures put behind by a style are measured too, once `await ready()`, which the function has, was called just before it: a page does not tell when they are there.
 
 Some parts show only while they are passed by. Call `passing()`, which the same function has, at each stop of the scroll, and they are not taken for hidden.
@@ -72,6 +81,8 @@ It works in WebKit and in Chromium. The two draw letters a few pixels apart, and
 ## A page is not trusted
 
 The script runs where the page does, and a page can answer in its place. Measures are data: their size and number are bounded, every number and index is checked, and a page that lies changes nothing but its own report. Words and tags of the page are cleaned, cut and put between quotes, apart from what to do, which always comes from the rules.
+
+Findings of the level `Advice` are soft rules. They hold as the others do until the user asks for something else: then the user wins, and nothing is wrong. There is no switch to turn them off; the report says so to the model that reads it.
 
 How a page moves is read in its styles. Those a browser does not let a page read, of another site or linked from a file opened as such, are left out, and so is one whose use cannot be told, as `::part()` of a component: `Report.Sealed` says so.
 

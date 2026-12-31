@@ -14,10 +14,6 @@
 <style>.t{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;background:#eee;border-radius:99px;padding:4px}.t::before{content:"";position:absolute;top:4px;left:4px;width:calc(50% - 4px);height:calc(100% - 8px);background:#1e1b4b;border-radius:99px}.t button{position:relative;border:0;background:none;padding:10px 24px;font:inherit;color:#333}.t .on{color:#fff}</style><div class=t><button class=on>Monthly</button><button>Yearly</button></div>
 ### outline text
 <body style="background:#0b0b12;color:#fff"><h1 style="font-size:90px;margin:0">Design <span style="color:transparent;-webkit-text-stroke:2px #fff">that stays</span></h1>
-### gradient text
-<h1 style="font-size:60px;background:linear-gradient(90deg,#4f46e5,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent">Grow with us <em>every day</em></h1>
-### gradient text link
-<nav style="display:flex;gap:20px"><a href="#" style="font-weight:700;background:linear-gradient(90deg,#4f46e5,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent">Discover it</a></nav>
 ### marker highlight link
 <h2><a href="#" style="color:#111;text-decoration:none;background:linear-gradient(transparent 60%,#fde047 60%)">A guide to moves</a></h2>
 ### media row link card
@@ -275,7 +271,7 @@
 ### left at the bottom glass header phase 18
 <style>body{margin:0}header{position:sticky;top:0;display:flex;gap:24px;padding:16px 32px;background:rgba(255,255,255,.7);backdrop-filter:blur(12px)}p{margin:0;padding:0 32px;line-height:24px}main{padding-bottom:18px}</style><header><b>Studio Aurora</b><span>Work and prices</span></header><main><script>document.write("<p>A line of the text of the page, one after another</p>".repeat(60));addEventListener("load",()=>scrollTo(0,99999))</script></main>
 ### review stars aria-hidden no overlay
-<p style="color:#f59e0b;font-size:20px">★★★★★</p>
+<p style="color:#f59e0b;font-size:20px">★★★★★ <span style="color:#111">4.8</span></p>
 ### dots with 24 apart
 <style>.d{display:flex;gap:16px}.d button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:#111}</style><div class=d><button aria-label=One></button><button aria-label=Two></button></div>
 ### dots 24 drawn by before
