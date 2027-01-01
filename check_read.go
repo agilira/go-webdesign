@@ -158,16 +158,33 @@ func (j *judge) fieldSmall(r rule) {
 }
 
 // tucked says whether an element is where nobody finds it: in a box closed on
-// it, or far left of the page. One just past its side slides in.
+// it, or far left of the page, or above it. One just past its side slides in,
+// and one above may be in a box that is scrolled.
 func (p *page) tucked(el int) bool {
-	if e := &p.Els[el]; e.unseen() || e.box.right() < -p.Width {
+	e := &p.Els[el]
+	if min(e.box[2], e.box[3]) < 3 || e.box.right() < -p.Width {
 		return true
 	}
+	above := e.box.bottom() < -p.Height
 	for x := range p.up(el) {
-		e := &p.Els[x]
-		if e.look.Shut || min(e.box[2], e.box[3]) < 3 && (hides(e.look.FlowX) || hides(e.look.FlowY)) {
+		if p.Els[x].look.Shut {
 			return true
 		}
 	}
-	return false
+	for in := range p.laidIn(e.Parent, e.look.Place) {
+		if in.shuts() {
+			return true
+		}
+		above = above && !in.rolls()
+	}
+	return above
+}
+
+// shuts says whether a box has no room and cuts what comes out of it. What the
+// body cuts, the window does.
+func (e *element) shuts() bool {
+	if e.Tag == "body" || e.Tag == "html" || inline(e.look.Display) {
+		return false
+	}
+	return e.box[2] < 3 && e.look.FlowX != "visible" || e.box[3] < 3 && e.look.FlowY != "visible"
 }

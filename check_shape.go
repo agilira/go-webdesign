@@ -498,7 +498,7 @@ func (j *judge) pageGap(r rule) {
 		return
 	}
 	slices.SortStableFunc(all, func(a, b piece) int { return cmp.Compare(a.box[1], b.box[1]) })
-	last, down := all[0].el, all[0].box.bottom() // where all so far end
+	last, down := all[0].el, max(0, all[0].box.bottom()) // where all so far end: what is above the page is only heard
 	say := func(el int, to float64, how string) {
 		if gap := to - down; gap >= emptyFor*j.Height {
 			j.found(r, hit{el: el, words: j.Els[el].Words, what: fmt.Sprintf("%s %.0f px of the page with nothing in them", how, gap)})

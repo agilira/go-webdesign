@@ -11,6 +11,7 @@ package webdesign
 
 import (
 	"fmt"
+	"iter"
 	"slices"
 	"strings"
 )
@@ -148,12 +149,12 @@ func (j *judge) wide() (el int, by string) {
 		return el, ": this goes past its side"
 	}
 	for i, e := range j.Els {
-		if slices.ContainsFunc(e.Extras, func(x extra) bool { return out(x.box) }) && !j.holdsWide(i, true) {
+		if slices.ContainsFunc(e.Extras, func(x extra) bool { return out(x.box) }) && !j.holdsWide(i, "absolute") {
 			return i, ": the ::before or ::after of this goes past its side"
 		}
 	}
 	for _, t := range j.Texts {
-		if slices.ContainsFunc(t.boxes, out) && !j.holdsWide(t.El, false) {
+		if slices.ContainsFunc(t.boxes, out) && !j.holdsWide(t.El, "static") {
 			return t.El, ": the words of this go past its side"
 		}
 	}
@@ -164,25 +165,36 @@ func (j *judge) wide() (el int, by string) {
 // in, when out too, comes before.
 func (j *judge) first(out func(box) bool) int {
 	return slices.IndexFunc(j.Els, func(e element) bool {
-		return e.Parent >= 0 && out(e.box) && e.look.Place != "fixed" && !j.holdsWide(e.Parent, e.look.Place == "absolute")
+		return e.Parent >= 0 && out(e.box) && e.look.Place != "fixed" && !j.holdsWide(e.Parent, e.look.Place)
 	})
 }
 
 // holdsWide says whether what is in el, or in what el is in, does not widen
-// the page: it is cut there, or scrolls by itself. What is absolute is not
-// held by what is static.
-func (j *judge) holdsWide(el int, absolute bool) bool {
-	for el := range j.up(el) {
-		e := j.Els[el]
-		if absolute && e.look.Place == "static" && e.look.Frames == 0 {
-			continue
-		}
+// the page: it is cut there, or scrolls by itself.
+func (j *judge) holdsWide(el int, place string) bool {
+	for e := range j.laidIn(el, place) {
 		if e.holds() {
 			return true
 		}
-		absolute = e.look.Place == "absolute"
 	}
 	return false
+}
+
+// laidIn gives el and what it is in, but for what does not cut a thing placed
+// so: what is static, for one absolute, and all but a frame for one fixed.
+func (p *page) laidIn(el int, place string) iter.Seq[*element] {
+	return func(yield func(*element) bool) {
+		for x := range p.up(el) {
+			e := &p.Els[x]
+			if e.look.Frames == 0 && (place == "fixed" || place == "absolute" && e.look.Place == "static") {
+				continue
+			}
+			if !yield(e) {
+				return
+			}
+			place = e.look.Place
+		}
+	}
 }
 
 func (e element) holds() bool {

@@ -728,7 +728,7 @@ var cases = []oneCase{
 	{"close lines of words in boxes", "lines-tight", "has lines 16 px apart", func(p *made) { boxed(p, "p", 16) }},
 	{"words in boxes held apart", "lines-tight", "", func(p *made) { boxed(p, "p", 26) }},
 	{"close words in boxes of a title", "lines-tight", "", func(p *made) { boxed(p, "h3", 16) }},
-	{"a small field that is clipped", "field-small", "", func(p *made) {
+	{"a small field that is cut to a shape", "field-small", "is written at 13 px", func(p *made) {
 		p.more["w"] = 390
 		p.el(0, "input", at{0, 0, 200, 40}, styled{"f": 13, "k": true}, is{"f": true})
 	}},

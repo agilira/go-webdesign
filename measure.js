@@ -163,6 +163,17 @@
     const [t, r, b, l] = (clip.match(/-?[\d.]+(?=px)|auto/g) ?? []).map(Number);
     return /absolute|fixed/.test(position) && (b <= t || r <= l);
   };
+  // emptied says whether a shape one is cut to has no room in it
+  const emptied = (path) => {
+    const [, shape, said] = /^(\w+)\((.*?)( round .*)?\)/.exec(path) ?? [];
+    if (!shape || /calc/.test(path)) return false;
+    if (shape === "circle" || shape === "ellipse") return said.replace(/(^| )at .*/, "").split(" ").some((x) => parseFloat(x) === 0);
+    const of = (x) => /%$/.test(x) ? parseFloat(x) : parseFloat(x) >= 0 ? 0 : -Infinity; // px only add to it
+    const [t, r = t, b = t, l = r] = said.split(" ");
+    if (shape === "inset") return of(t) + of(b) > 99.9 || of(l) + of(r) > 99.9;
+    const points = said.replace(/^(evenodd|nonzero), /, "").split(", ").map((x) => x.split(" ").map((v) => parseFloat(v) === 0 ? 0 : v));
+    return shape === "polygon" && [0, 1].some((i) => points.every((x) => x[i] === points[0][i])); // it is a line
+  };
   // spaced is the room put between letters: in small capitals it is of use
   const spaced = (s) => {
     const by = parseFloat(s.letterSpacing) || 0;
@@ -186,7 +197,7 @@
     h: parseFloat(s.webkitTextStrokeWidth) > 0 || s.textShadow !== "none" || s.webkitTextFillColor !== s.color || /text/.test(s.backgroundClip), // nor its letters'
     e: s.textOverflow === "ellipsis" || !none(s.webkitLineClamp),
     k: s.clip !== "auto" || s.clipPath !== "none",
-    g: /^circle\(0(px|%)?[ )]|^inset\((5\d|[6-9]\d|100)%\)/.test(s.clipPath) || shut(s) || undefined, // nothing of it is left
+    g: emptied(s.clipPath) || shut(s) || undefined, // nothing of it is left
     t: s.transform !== "none" || !none(s.translate),
     dash: s.borderTopStyle === "dashed" || undefined, // a place to drop a file in
     ls: spaced(s) || undefined,
